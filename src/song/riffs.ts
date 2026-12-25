@@ -104,8 +104,10 @@ export interface Note {
   midi: number;
   /** Length in sixteenth notes. */
   steps: number;
-  /** Drums only. They play the groove normally, and the blastbeat while you shoot. */
-  when?: 'groove' | 'blast';
+  /** Drums only. `fast` is only heard while you shoot, `slow` only while you don't, and the rest is always there. */
+  when?: 'slow' | 'fast';
+  /** Drums only. The hits between the ones that carry the beat. */
+  soft?: boolean;
   /** Whole chords only. */
   chord?: Chord;
 }
@@ -125,58 +127,56 @@ function heldFrom(text: string, index: number): number {
 /** Low roots, so that A, B flat and C are below the D and not high above it. */
 const rootOf = (chord: Chord): number => (CHORDS[chord][0] > 5 ? CHORDS[chord][0] - 12 : CHORDS[chord][0]);
 
+interface Beat {
+  kick: readonly number[];
+  snare: readonly number[];
+  /** The same beat at double speed: the snare falls twice as often. */
+  fastSnare: readonly number[];
+  /** Cymbals and toms carry on no matter what the feet do. */
+  rest: Partial<Record<'hat' | 'crash' | 'tom', readonly number[]>>;
+}
+
+const EVERY = Array.from({ length: STEPS_PER_BAR }, (_, i) => i);
+const EVEN = EVERY.filter((i) => i % 2 === 0);
+const BACKBEAT = { snare: [4, 12], fastSnare: [2, 6, 10, 14] };
+
+/** What the drummer plays in each part. The kicks follow the riff. */
+const BEATS: Record<PartName, Beat> = {
+  intro: { kick: [0, 3, 6, 8, 11, 14], snare: [], fastSnare: [4, 12], rest: { tom: [3, 6, 11, 14] } },
+  verse: { kick: [0, 2, 3, 6, 8, 10, 11, 14], ...BACKBEAT, rest: { hat: EVEN } },
+  chorus: { kick: EVEN, ...BACKBEAT, rest: { hat: [2, 6, 10, 14], crash: [8] } },
+  breakdown: { kick: [0, 3, 6, 12, 13], snare: [8], fastSnare: [4, 12], rest: { hat: [0, 4, 8, 12] } },
+  solo: { kick: [0, 2, 3, 6, 8, 10, 11, 14], ...BACKBEAT, rest: { hat: EVEN } },
+  finale: { kick: EVEN, ...BACKBEAT, rest: { hat: EVEN } },
+};
+
+/**
+ * One drummer, two gears. While you shoot he plays the same beat with double pedal and a snare at double speed, so
+ * nothing jumps when you press or let go. The kicks that belong to the beat are still the loudest.
+ */
 function drumsAt(part: PartName, bar: number, bars: number, step: number): Note[] {
   const notes: Note[] = [];
-  const hit = (instrument: Instrument, steps: readonly number[], when: Note['when']) => {
-    if (steps.includes(step)) notes.push({ member: 'drums', instrument, midi: 0, steps: 1, when });
+  const hit = (instrument: Instrument, steps: readonly number[] = [], extra: Pick<Note, 'when' | 'soft'> = {}) => {
+    if (steps.includes(step)) notes.push({ member: 'drums', instrument, midi: 0, steps: 1, ...extra });
   };
-  const all = Array.from({ length: 16 }, (_, i) => i);
-  const even = all.filter((i) => i % 2 === 0);
-  const odd = all.filter((i) => i % 2 === 1);
-  const isFill = bar === bars - 1 && step >= 8;
 
-  if (bar % 4 === 0) for (const when of ['groove', 'blast'] as const) hit('crash', [0], when);
-  if (isFill) {
-    // A roll into the next section. The same in both, so it always lands.
-    for (const when of ['groove', 'blast'] as const) {
-      hit('snare', [8, 9, 10, 11], when);
-      hit('tom', [12, 13, 14, 15], when);
-      hit('kick', [8, 10, 12, 14], when);
-    }
+  if (bar % 4 === 0) hit('crash', [0]);
+  if (bar === bars - 1 && step >= 8) {
+    // A roll into the next section. The same in both gears, so it always lands.
+    hit('snare', [8, 9, 10, 11]);
+    hit('tom', [12, 13, 14, 15]);
+    hit('kick', [8, 10, 12, 14]);
+    hit('kick', [9, 11, 13, 15], { when: 'fast', soft: true });
     return notes;
   }
-  hit('kick', even, 'blast');
-  hit('hat', even, 'blast');
-  hit('snare', odd, 'blast');
-
-  switch (part) {
-    case 'intro':
-      hit('kick', [0, 3, 6, 8, 11, 14], 'groove');
-      hit('tom', [3, 6, 11, 14], 'groove');
-      break;
-    case 'verse':
-    case 'solo':
-      hit('kick', [0, 2, 3, 6, 8, 10, 11, 14], 'groove');
-      hit('snare', [4, 12], 'groove');
-      hit('hat', even, 'groove');
-      break;
-    case 'chorus':
-      hit('kick', even, 'groove');
-      hit('snare', [4, 12], 'groove');
-      hit('crash', [8], 'groove');
-      hit('hat', [2, 6, 10, 14], 'groove');
-      break;
-    case 'breakdown':
-      hit('kick', [0, 3, 6, 12, 13], 'groove');
-      hit('snare', [8], 'groove');
-      hit('hat', [0, 4, 8, 12], 'groove');
-      break;
-    case 'finale':
-      hit('kick', all, 'groove');
-      hit('snare', [4, 12], 'groove');
-      hit('hat', even, 'groove');
-      break;
-  }
+  const { kick, snare, fastSnare, rest } = BEATS[part];
+  hit('kick', kick);
+  hit('kick', EVERY.filter((i) => !kick.includes(i)), { when: 'fast', soft: true });
+  hit('snare', snare, { when: 'slow' });
+  hit('snare', fastSnare, { when: 'fast' });
+  hit('hat', rest.hat);
+  hit('tom', rest.tom);
+  if (bar % 4 !== 0 || step !== 0) hit('crash', rest.crash);
   return notes;
 }
 

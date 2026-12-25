@@ -26,7 +26,7 @@ export const THEME = {
 };
 
 export const MEMBER_NAMES: Record<Member, { name: string; does: string }> = {
-  drums: { name: 'Drums', does: 'A blastbeat of lasers' },
+  drums: { name: 'Drums', does: 'Double pedal, double lasers' },
   rhythm: { name: 'Rhythm guitar', does: 'Chops that spread out to both sides' },
   bass: { name: 'Bass', does: 'Bombs that go off on the beat' },
   lead: { name: 'Lead guitar', does: 'A solo that burns through a whole line' },

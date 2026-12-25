@@ -23,8 +23,8 @@ export type Presence = 'playing' | 'muffled' | 'gone';
 export class BandMixer {
   readonly noise: AudioBuffer;
   private readonly channels: Record<Member, Channel>;
-  private readonly groove: GainNode;
-  private readonly blast: GainNode;
+  private readonly slow: GainNode;
+  private readonly fast: GainNode;
   private readonly amps: { left: GainNode; right: GainNode; bass: GainNode; solo: GainNode; harmony: GainNode; throat: GainNode };
   /** Dips the rhythm guitar where the keyboards live, but only while there is a keyboard player. */
   private readonly makeRoom: BiquadFilterNode;
@@ -67,10 +67,10 @@ export class BandMixer {
 
     // Alone, the drummer should sound alone. The band is what makes it big.
     this.channels.drums.input.gain.value = 0.8;
-    this.groove = new GainNode(context);
-    this.blast = new GainNode(context, { gain: 0 });
-    this.groove.connect(this.channels.drums.input);
-    this.blast.connect(this.channels.drums.input);
+    this.slow = new GainNode(context);
+    this.fast = new GainNode(context, { gain: 0 });
+    this.slow.connect(this.channels.drums.input);
+    this.fast.connect(this.channels.drums.input);
 
     const { rhythm, lead, bass, vocals } = this.channels;
     this.makeRoom = new BiquadFilterNode(context, { type: 'peaking', frequency: 1700, Q: 0.5, gain: 0 });
@@ -97,11 +97,11 @@ export class BandMixer {
     if (member === 'keys') this.makeRoom.gain.setTargetAtTime(presence === 'playing' ? -5 : 0, now, 0.05);
   }
 
-  /** The drummer plays the blastbeat exactly when the gun fires. */
-  setBlasting(blasting: boolean): void {
+  /** The drummer changes gear exactly when the gun fires. */
+  setFast(fast: boolean): void {
     const now = this.context.currentTime;
-    this.blast.gain.setTargetAtTime(blasting ? 1 : 0, now, 0.006);
-    this.groove.gain.setTargetAtTime(blasting ? 0 : 1, now, 0.006);
+    this.fast.gain.setTargetAtTime(fast ? 1 : 0, now, 0.006);
+    this.slow.gain.setTargetAtTime(fast ? 0 : 1, now, 0.006);
   }
 
   /**
@@ -132,7 +132,7 @@ export class BandMixer {
   }
 
   /** `time` is on the audio clock, and `seconds` is how long the note lasts. */
-  play({ instrument, midi, when, chord }: Note, time: number, seconds: number): void {
+  play({ instrument, midi, when, soft, chord }: Note, time: number, seconds: number): void {
     switch (instrument) {
       case 'chord':
       case 'chug': {
@@ -182,8 +182,8 @@ export class BandMixer {
         this.voice(instrument, time, seconds);
         break;
       default: {
-        const bus = when === 'blast' ? this.blast : when === 'groove' ? this.groove : this.channels.drums.input;
-        this.sample(this.drum(instrument), bus, time, 2, DRUM_MIX[instrument] * (when === 'blast' ? 0.85 : 1));
+        const bus = when === 'fast' ? this.fast : when === 'slow' ? this.slow : this.channels.drums.input;
+        this.sample(this.drum(instrument), bus, time, 2, DRUM_MIX[instrument] * (soft ? 0.6 : 1));
       }
     }
   }

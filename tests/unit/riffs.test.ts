@@ -51,10 +51,25 @@ describe('the song', () => {
     expect(thirdBelow(0, 'C')).toBe(-4);
   });
 
-  it('has a blastbeat on every sixteenth, to match the bullets', () => {
+  const drums = (step: number, gear: 'slow' | 'fast', instrument: string) =>
+    notesAt(step).filter((note) => note.instrument === instrument && (note.when ?? gear) === gear).length;
+
+  it('has a kick on every sixteenth while you shoot, to match the bullets', () => {
+    for (const { step } of song) expect(drums(step, 'fast', 'kick'), `step ${step}`).toBe(1);
+  });
+
+  it('keeps the beat when you press or let go: only the feet and the snare change', () => {
     for (const { step, notes } of song) {
-      expect(notes.some(({ when, instrument }) => when === 'blast' && instrument !== 'crash'), `step ${step}`).toBe(true);
+      const changing = notes.filter(({ when }) => when).map(({ instrument }) => instrument);
+      expect(changing.every((instrument) => instrument === 'kick' || instrument === 'snare'), `step ${step}`).toBe(true);
+      if (drums(step, 'slow', 'kick')) expect(notes.some(({ instrument, soft }) => instrument === 'kick' && !soft)).toBe(true);
     }
+  });
+
+  it('plays the snare twice as often while you shoot', () => {
+    const verse = SECTION_STARTS[1] * 16;
+    const count = (gear: 'slow' | 'fast') => Array.from({ length: 16 }, (_, i) => drums(verse + i, gear, 'snare')).reduce((a, b) => a + b);
+    expect([count('slow'), count('fast')]).toEqual([2, 4]);
   });
 
   it('gives everyone something to do in the chorus', () => {

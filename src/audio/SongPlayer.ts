@@ -51,7 +51,7 @@ export class SongPlayer {
 
     // The boss turns his own music up again when he arrives.
     this.mixer.setFestival(1 - world.takeover);
-    this.mixer.setBlasting(world.playing);
+    this.mixer.setFast(world.playing);
     for (const member of MEMBERS) {
       const presence = !world.band.has(member) ? 'gone' : world.band.muted[member] ? 'muffled' : 'playing';
       this.mixer.setPresence(member, presence);
