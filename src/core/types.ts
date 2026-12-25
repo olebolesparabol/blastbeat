@@ -33,6 +33,8 @@ export interface PopFan extends EnemyBase {
   kind: 'pop';
   /** The first ones only dance. */
   calm: boolean;
+  /** Called back by the DJ. You have won them once, so they don't count again. */
+  returning: boolean;
   /** The step of this bar where it shoots, or null if it doesn't. */
   shotStep: number | null;
   /** True just before it shoots, so the player can see it coming. */

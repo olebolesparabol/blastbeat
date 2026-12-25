@@ -48,7 +48,7 @@ export class EndScene extends Phaser.Scene {
     this.actor.setFrame(`reviewer-${Math.max(0, review.stars - 2)}-${horns}-${Math.floor(this.seconds * 4) % 4}`);
   }
 
-  private showReview({ stars, quote }: Review): void {
+  private showReview({ stars, quote, next }: Review): void {
     const middle = SCREEN.width / 2;
     addLine(this, 14, 'The critic was there');
     for (let i = 0; i < 5; i++) {
@@ -61,7 +61,8 @@ export class EndScene extends Phaser.Scene {
     this.actor = this.add.image(middle, 118, 'art', 'reviewer-0-0-0');
     addLine(this, 174, quote, { title: true });
     addLine(this, 200, `${this.result.fans} new metal fans`, { color: THEME.goldText });
-    addLine(this, 226, 'Next stop: the jazz club. Coming soon', { color: THEME.muted });
+    addLine(this, 214, next);
+    addLine(this, 232, 'Next stop: the jazz club. Coming soon', { color: THEME.muted });
   }
 
   private showDefeat(): void {

@@ -63,6 +63,10 @@ export const RANGES: { [Group in keyof Tuning]: { [Key in keyof Tuning[Group]]: 
     spreadSpeed: [80, 600, 10, 'Quote speed'],
     fans: [10, 1000, 10, 'Fans won'],
   },
+  review: {
+    twoStars: [100, 3000, 50, 'Fans for two stars'],
+    threeStars: [100, 3000, 50, 'Fans for three stars'],
+  },
   music: { beatsPerMinute: [80, 260, 1, 'Tempo'], volume: [0, 1, 0.05, 'Volume'] },
   effects: { shake: [0, 3, 0.1, 'Screen shake'] },
 };

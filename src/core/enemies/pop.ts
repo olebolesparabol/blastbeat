@@ -27,7 +27,7 @@ function formation({ shape, count }: Wave): { x: number; y: number }[] {
   });
 }
 
-export function addPopWave(world: World, wave: Wave): void {
+export function addPopWave(world: World, wave: Wave, returning = false): void {
   const places = formation(wave);
   const reach = Math.max(...places.map(({ y }) => Math.abs(y))) + 40;
   const middle = between(world.random, reach + world.tuning.pop.moveDistance, FIELD.height - reach);
@@ -39,6 +39,7 @@ export function addPopWave(world: World, wave: Wave): void {
       radius: 17,
       health: world.tuning.pop.health,
       calm: wave.calm ?? false,
+      returning,
       shotStep: null,
       aiming: false,
       move: 0,

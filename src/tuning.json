@@ -14,6 +14,7 @@
   "dj": { "health": 800, "wallSpeed": 235, "gap": 215, "stickSpeed": 180, "fans": 100 },
   "jazz": { "health": 26, "bulletSpeed": 225, "shotsPerBar": 2, "staysBars": 8, "fans": 5 },
   "reviewer": { "health": 750, "starSpeed": 310, "pageSpeed": 150, "pageHealth": 6, "spreadSpeed": 180, "fans": 100 },
+  "review": { "twoStars": 1200, "threeStars": 1700 },
   "music": { "beatsPerMinute": 180, "volume": 0.7 },
   "effects": { "shake": 1 }
 }

@@ -16,13 +16,14 @@ Epic, fast, deadpan. Metal is the hero *and* the butt of the joke.
   a few seconds to go and catch them. Is it worth it?
 - The deck stops shots, so it can be used as a shield.
 - The drummer never falls off. If he is hit, the last to join falls instead. If he is alone, it costs an encore.
-- The score is fans. A bigger band wins more fans per hit.
+- The score is fans. The same crowd turns up every time, but a bigger band wins more fans per person. The ones the boss calls back don't count again.
+- While you shoot, the drummer plays the same beat with double pedal and double-speed snare. Blastbeats are saved for level 3.
 
 | Member | Weapon | Job |
 |---|---|---|
-| Drums | Blastbeat machine gun | Always on |
-| Rhythm guitar | Chops that spread to both sides, half as often as the drums | Reaches what isn't straight ahead. Joins first |
-| Bass | Grenades that go off on the beat | Groups |
+| Drums | A machine gun: one bullet for each kick of the double pedal | Always on |
+| Bass | Grenades that go off on the beat | Groups. Joins first |
+| Rhythm guitar | Chops that spread to both sides, half as often as the drums | Reaches what isn't straight ahead |
 | Lead guitar | Storms of tremolo melody, and a solo that cuts through a whole line | Charges by itself. Stop playing to save it |
 | Vocals | The scream | Wipes all enemy shots off the screen |
 | Keyboards (bonus) | Notes that find their own target | Only joins a full band |
@@ -46,7 +47,8 @@ enemy: **small** ones who come in numbers, a **tank** who takes a beating, a **t
 left, and our song pushes theirs out. The boss pushes back when he arrives, and the last part has to be won from him.
 
 **The critic** is a metal nerd with a ponytail and a goatee who only liked the demo. He reviews every level with 1 to 4 stars. Nobody gets five,
-until he is the last boss.
+until he is the last boss. One to three stars are for the fans you win (`review` in `tuning.json`). The fourth also takes the whole band on
+stage at the end, and no encores used.
 
 The level is the song: `src/song/structure.ts`. The chords are in `src/song/chords.ts`.
 

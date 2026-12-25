@@ -2,11 +2,12 @@ import Phaser from 'phaser';
 import { isBoss, moodOf } from '../core/enemies/boss';
 import { DJ_LAST_QUOTE } from '../core/enemies/dj';
 import type { Boss, Enemy, GameEvent, Member } from '../core/types';
+import { starsForFans } from '../core/review';
 import type { World } from '../core/World';
 import { addLine, addText, MEMBER_NAMES, THEME } from './theme';
 import { SCREEN } from './view/screen';
 
-const LINE_UP: readonly Member[] = ['drums', 'rhythm', 'bass', 'lead', 'vocals', 'keys'];
+const LINE_UP: readonly Member[] = ['drums', 'bass', 'rhythm', 'lead', 'vocals', 'keys'];
 
 /** What you notice as a boss loses his grip, by his mood. */
 const SWAYED: Record<Boss['kind'], Record<number, string>> = {
@@ -32,6 +33,8 @@ export class Hud {
   private readonly detail: Phaser.GameObjects.Text;
   private readonly faces: Phaser.GameObjects.Image[];
   private readonly stars: Phaser.GameObjects.Image[];
+  /** The stars the crowd is good for so far. */
+  private readonly earned: Phaser.GameObjects.Image[];
   private messageSeconds = 0;
   /** Who was just lost, so their face can blink. */
   private lost: { member: Member; seconds: number } | null = null;
@@ -48,6 +51,7 @@ export class Hud {
     this.scream = addText(scene, 82, SCREEN.height - 20, 'Scream').setOrigin(0, 0.5);
     this.faces = LINE_UP.map((_, i) => scene.add.image(middle + (i - 2.5) * 21, 12, 'art', 'drums-face'));
     this.stars = [0, 1, 2, 3, 4].map((i) => scene.add.image(middle + (i - 2) * 17, 41, 'art', 'star-small'));
+    this.earned = [0, 1, 2].map((i) => scene.add.image(15 + i * 17, 28, 'art', 'star-small-empty'));
     this.message = addLine(scene, 186, '', { title: true });
     this.detail = addLine(scene, 204, '');
   }
@@ -77,6 +81,7 @@ export class Hud {
     this.messageSeconds -= seconds;
     if (this.messageSeconds <= 0) this.say('', '', 0);
     this.fans.setText(`${world.fans} fans ×${world.band.members.length}`);
+    this.earned.forEach((star, i) => star.setFrame(i < starsForFans(world) ? 'star-small' : 'star-small-empty'));
     this.encores.setText(`Encores ${world.encores}`);
     pen.clear();
     if (this.lost && (this.lost.seconds -= seconds) <= 0) this.lost = null;

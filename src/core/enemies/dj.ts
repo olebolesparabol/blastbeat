@@ -76,7 +76,7 @@ export function onDjStep(world: World, boss: Dj, step: number): void {
       world.addHazard({ kind: 'glowStick', x: boss.x - 40, y: boss.y, vx: Math.cos(angle) * stickSpeed, vy: Math.sin(angle) * stickSpeed, radius: 9 });
     }
   }
-  if (turn === 3 && now === 0) addPopWave(world, { bar: 0, enemy: 'pop', count: 3 + moodOf(boss), shape: 'arrow' });
+  if (turn === 3 && now === 0) addPopWave(world, { bar: 0, enemy: 'pop', count: 3 + moodOf(boss), shape: 'arrow' }, true);
 }
 
 export function moveDj(boss: Dj, dt: number): void {

@@ -311,8 +311,10 @@ export class World {
 
   private convert(enemy: Enemy): void {
     this.enemies = this.enemies.filter((other) => other !== enemy);
-    this.fans += this.tuning[enemy.kind].fans * this.band.members.length;
-    this.convinced += 1;
+    if (!('returning' in enemy && enemy.returning)) {
+      this.fans += this.tuning[enemy.kind].fans * this.band.members.length;
+      this.convinced += 1;
+    }
     this.emit({ type: 'converted', enemy: { ...enemy } });
   }
 
