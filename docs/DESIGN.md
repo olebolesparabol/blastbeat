@@ -6,8 +6,8 @@ A side-scrolling arcade shooter. A storm has torn a festival stage loose, and th
 are in the way. Nobody dies: whoever you hit becomes a metal fan.
 
 ## The vibe
-Black metal in a black and white world. **Fire is yours, candy hurts:** red, orange and yellow belong to the band, and the
-happy colours of pop and jazz are what you dodge. Enemy shots are also round with a white rim, so colour is never the only sign.
+Black metal in a black and white world. **Fire is yours, candy hurts:** red and orange belong to the band, and the
+happy colours of pop and jazz are what you dodge. Gold stars belong to the reviewer, and beating him earns all five. Enemy shots are also round with a white rim, so colour is never the only sign.
 Epic, fast, deadpan. Metal is the hero *and* the butt of the joke.
 
 ## How it plays

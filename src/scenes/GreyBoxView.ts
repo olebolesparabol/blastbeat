@@ -125,7 +125,7 @@ export class GreyBoxView {
     for (const { kind, x, y } of world.shots) {
       if (kind === 'bullet') pen.fillStyle(THEME.laser).fillRect(x - 11, y - 2, 22, 4);
       else if (kind === 'grenade') pen.fillStyle(THEME.bomb).fillCircle(x, y, 8).fillStyle(THEME.spark).fillCircle(x + 3, y - 3, 3);
-      else pen.fillStyle(THEME.spark).fillCircle(x, y, 5).fillRect(x + 3, y - 14, 2, 14);
+      else pen.fillStyle(THEME.bomb).fillCircle(x, y, 5).fillRect(x + 3, y - 14, 2, 14);
     }
     if (world.lead.beamSteps > 0) {
       const { x, y } = world.stage;
@@ -152,7 +152,7 @@ export class GreyBoxView {
         break;
       case 'reviewer': {
         for (const lane of enemy.lanes) {
-          pen.fillStyle(THEME.reviewer, 0.08 + nod * 0.12).fillRect(0, laneY(lane) - LANE_HEIGHT / 2 + 8, FIELD.width, LANE_HEIGHT - 16);
+          pen.fillStyle(THEME.gold, 0.08 + nod * 0.12).fillRect(0, laneY(lane) - LANE_HEIGHT / 2 + 8, FIELD.width, LANE_HEIGHT - 16);
         }
         pen.fillStyle(THEME.enemyLight).fillRect(x - radius, y - radius, radius * 2, radius * 2.2);
         pen.lineStyle(4, THEME.background).strokeCircle(x - 16, y - 12, 14).strokeCircle(x + 20, y - 12, 14);
@@ -161,7 +161,7 @@ export class GreyBoxView {
         const left = FIELD.width / 2 - width / 2;
         pen.lineStyle(2, THEME.enemyLight).strokeRect(left, 52, width, 10);
         pen.fillStyle(THEME.enemyLight).fillRect(left, 52, (width * enemy.health) / enemy.maxHealth, 10);
-        for (let i = 0; i < 5; i++) this.star(FIELD.width / 2 - 48 + i * 24, 80, 10, i < starsFor(enemy), THEME.enemyLight);
+        for (let i = 0; i < 5; i++) this.star(FIELD.width / 2 - 48 + i * 24, 80, 10, i < starsFor(enemy), i < starsFor(enemy) ? THEME.gold : THEME.enemyLight);
       }
     }
   }
@@ -169,8 +169,10 @@ export class GreyBoxView {
   private drawHazards(): void {
     const { pen } = this;
     for (const { kind, x, y, radius } of this.world.hazards) {
-      if (kind === 'star') this.star(x, y, radius * 1.15, true, THEME.reviewer);
-      else if (kind === 'hollowStar') this.star(x, y, radius * 1.15, false, THEME.enemy);
+      if (kind === 'star') {
+        this.star(x, y, radius * 1.3, true, 0xffffff);
+        this.star(x, y, radius * 1.1, true, THEME.gold);
+      } else if (kind === 'hollowStar') this.star(x, y, radius * 1.15, false, THEME.enemy);
       else if (kind === 'page') {
         pen.fillStyle(THEME.reviewer).fillRect(x - 13, y - 17, 26, 34);
         pen.lineStyle(2, THEME.background);

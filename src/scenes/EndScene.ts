@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { LAST_QUOTE } from '../core/enemies/reviewer';
 import { newGame } from './GameScene';
-import { addLine, onContinue } from './theme';
+import { addLine, onContinue, THEME } from './theme';
 
 export interface EndData {
   won: boolean;
@@ -14,7 +14,7 @@ export class EndScene extends Phaser.Scene {
   }
 
   create({ won, fans }: EndData): void {
-    addLine(this, 160, won ? '★★★★★' : 'THE SHOW IS OVER', won ? 72 : 56);
+    addLine(this, 160, won ? '★★★★★' : 'THE SHOW IS OVER', won ? 84 : 56, { color: won ? THEME.goldText : THEME.text });
     addLine(this, 235, won ? LAST_QUOTE : 'The drummer went home', 22, { plain: true });
     addLine(this, 320, `${fans} new metal fans`, 32);
     // Whoever dies holding the button shouldn't skip this by accident.

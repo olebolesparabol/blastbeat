@@ -4,7 +4,7 @@ import { FIELD } from '../tuning';
 
 /**
  * The world is black and white. Colour tells you whose side something is on:
- * fire (red, orange, yellow) is the band's, and candy colours hurt.
+ * fire (red and orange) is the band's, and candy colours hurt. Gold stars are the reviewer's.
  */
 export const THEME = {
   background: 0x0b0b0d,
@@ -21,9 +21,11 @@ export const THEME = {
   popShot: 0xff8ae2,
   jazz: 0x2fd6b5,
   jazzShot: 0x4df0d0,
+  gold: 0xffcf33,
   /** Sour. */
   reviewer: 0xb6e82e,
   text: '#f4f4f0',
+  goldText: '#ffcf33',
   muted: '#8f8f98',
   ink: '#0b0b0d',
   font: '"Arial Black", "Segoe UI Black", Impact, sans-serif',
