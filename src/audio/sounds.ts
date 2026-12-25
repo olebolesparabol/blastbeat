@@ -1,0 +1,108 @@
+/**
+ * Sounds made from scratch as lists of samples, so the project needs no recordings and no licences.
+ * Each function returns the samples of one hit or one plucked string.
+ */
+type Samples = Float32Array<ArrayBuffer>;
+
+const make = (rate: number, seconds: number, sample: (time: number, index: number) => number): Samples =>
+  Float32Array.from({ length: Math.floor(rate * seconds) }, (_, i) => sample(i / rate, i));
+
+const noise = (): number => Math.random() * 2 - 1;
+/** Rounds off peaks like an overloaded amplifier, which makes a sound feel louder than it is. */
+const drive = (value: number, amount: number): number => Math.tanh(value * amount);
+
+/** Lets only the quick changes through: what is left of noise is a hiss. */
+function hiss(): (input: number) => number {
+  let before = 0;
+  let output = 0;
+  return (input) => {
+    output = 0.72 * (output + input - before);
+    before = input;
+    return output;
+  };
+}
+
+/**
+ * A plucked string (the Karplus-Strong method): a burst of noise goes round and round in a loop as long as one
+ * wave of the note, and loses a little each time, just as a real string does. A muted string loses much more.
+ */
+export function pluck(rate: number, midi: number, seconds: number, muted: boolean): Samples {
+  const frequency = 440 * 2 ** ((midi - 69) / 12);
+  const loop = rate / frequency - 0.5; // The averaging below delays by half a sample.
+  const whole = Math.floor(loop);
+  const part = loop - whole;
+  const keep = muted ? 0.955 : 0.9965;
+  const softness = muted ? 0.35 : 0.75;
+
+  const samples: Samples = new Float32Array(Math.floor(rate * seconds));
+  let smooth = 0;
+  const burst = Array.from({ length: whole + 2 }, () => (smooth += (noise() - smooth) * softness));
+  // Picking near the bridge cancels some overtones, which gives the attack its bite.
+  const pick = Math.max(1, Math.floor(whole * 0.12));
+  const at = (i: number): number => (i < 0 ? 0 : samples[i]);
+  for (let i = 0; i < samples.length; i++) {
+    const start = i < burst.length ? burst[i] - (i >= pick ? burst[i - pick] : 0) : 0;
+    const older = at(i - whole) * (1 - part) + at(i - whole - 1) * part;
+    const oldest = at(i - whole - 1) * (1 - part) + at(i - whole - 2) * part;
+    samples[i] = start + keep * 0.5 * (older + oldest);
+  }
+  return samples;
+}
+
+/** Root, fifth and octave, which is all a metal chord needs. Any more turns to mud once it is distorted. */
+export function powerChord(rate: number, midi: number, muted: boolean): Samples {
+  const seconds = muted ? 0.4 : 2.8;
+  const strings = [0, 7, 12].map((interval) => pluck(rate, midi + interval, seconds, muted));
+  return strings[0].map((sample, i) => (sample + strings[1][i] * 0.8 + strings[2][i] * 0.55) * 0.5);
+}
+
+export const DRUMS = {
+  /** A falling tone, with a click on top so it is heard through the guitars. */
+  kick: (rate: number) => {
+    let phase = 0;
+    return make(rate, 0.24, (t) => {
+      phase += (48 + 150 * Math.exp(-t * 42)) / rate;
+      const click = noise() * Math.exp(-t * 420) * 0.7 + Math.sin(2 * Math.PI * 3200 * t) * Math.exp(-t * 260) * 0.45;
+      return drive(Math.sin(2 * Math.PI * phase) * Math.exp(-t * 15) + click, 1.8) * 0.9;
+    });
+  },
+  snare: (rate: number) => {
+    const wires = hiss();
+    return make(rate, 0.24, (t) => {
+      const skin = (Math.sin(2 * Math.PI * 196 * t) + 0.6 * Math.sin(2 * Math.PI * 331 * t)) * Math.exp(-t * 30);
+      return drive(skin * 0.8 + wires(noise()) * Math.exp(-t * 19) * 1.1, 1.9) * 0.75;
+    });
+  },
+  tom: (rate: number) => {
+    let phase = 0;
+    return make(rate, 0.35, (t) => {
+      phase += (92 + 70 * Math.exp(-t * 22)) / rate;
+      return drive(Math.sin(2 * Math.PI * phase) * Math.exp(-t * 9) + noise() * Math.exp(-t * 160) * 0.4, 1.5) * 0.8;
+    });
+  },
+  hat: (rate: number) => {
+    const metal = hiss();
+    const thin = hiss();
+    return make(rate, 0.07, (t) => thin(metal(noise())) * Math.exp(-t * 65));
+  },
+  crash: (rate: number) => {
+    const metal = hiss();
+    return make(rate, 1.8, (t) => {
+      const ring = [3137, 4211, 5563, 7019].reduce((sum, f) => sum + Math.sin(2 * Math.PI * f * t), 0) * 0.05;
+      return (metal(noise()) + ring) * (Math.exp(-t * 3) * 0.6 + Math.exp(-t * 28) * 0.5);
+    });
+  },
+  sticks: (rate: number) =>
+    make(rate, 0.06, (t) => (Math.sin(2 * Math.PI * 2350 * t) + 0.5 * Math.sin(2 * Math.PI * 3720 * t)) * Math.exp(-t * 110) * 0.7),
+};
+
+/** The echo of a big hall: noise that dies away, a little different in each ear. */
+export const hall = (rate: number): [Samples, Samples] => {
+  const side = () => {
+    let dark = 0;
+    return make(rate, 2.2, (t) => (dark += (noise() - dark) * 0.45) * Math.exp(-t * 2.6));
+  };
+  return [side(), side()];
+};
+
+export const longNoise = (rate: number): Samples => make(rate, 2, noise);
