@@ -1,0 +1,66 @@
+import Phaser from 'phaser';
+import type { GameEvent } from '../core/types';
+import type { World } from '../core/World';
+import { FIELD } from '../tuning';
+import { addLine, addText, MEMBER_LOOKS, THEME } from './theme';
+
+/** The score, the charges, and the big messages. */
+export class Hud {
+  private readonly pen: Phaser.GameObjects.Graphics;
+  private readonly fans: Phaser.GameObjects.Text;
+  private readonly encores: Phaser.GameObjects.Text;
+  private readonly solo: Phaser.GameObjects.Text;
+  private readonly scream: Phaser.GameObjects.Text;
+  private readonly message: Phaser.GameObjects.Text;
+  private readonly detail: Phaser.GameObjects.Text;
+  private messageSeconds = 0;
+
+  constructor(
+    scene: Phaser.Scene,
+    private readonly world: World,
+  ) {
+    this.pen = scene.add.graphics();
+    this.fans = addText(scene, 24, 28, '', 20).setOrigin(0, 0.5);
+    this.encores = addText(scene, FIELD.width - 24, 28, '', 16).setOrigin(1, 0.5);
+    this.solo = addText(scene, 24, FIELD.height - 34, 'SOLO', 12).setOrigin(0, 0.5);
+    this.scream = addText(scene, 204, FIELD.height - 34, 'SCREAM', 12).setOrigin(0, 0.5);
+    this.message = addLine(scene, FIELD.height * 0.72, '', 34);
+    this.detail = addLine(scene, FIELD.height * 0.72 + 34, '', 18, { plain: true });
+  }
+
+  handle(event: GameEvent): void {
+    const name = 'member' in event ? MEMBER_LOOKS[event.member].name : '';
+    if (event.type === 'section') this.say(event.name.toUpperCase(), '', 1.6);
+    if (event.type === 'joined') this.say(name, MEMBER_LOOKS[event.member].does, 2.6);
+    if (event.type === 'fellOff') this.say(`CATCH ${name}!`, '', 1.4);
+    if (event.type === 'leftBand') this.say(`${name} LEFT THE BAND`, 'Creative differences', 1.8);
+    if (event.type === 'muted') this.say(`${name} CAN'T PLAY`, 'That review hurt', 1.8);
+    if (event.type === 'encore') this.say('ENCORE!', 'One more chance', 2);
+    if (event.type === 'rating') this.say(event.quote, `${event.stars}/5`, 2.2);
+  }
+
+  draw(seconds: number): void {
+    const { world, pen } = this;
+    this.messageSeconds -= seconds;
+    if (this.messageSeconds <= 0) this.say('', '', 0);
+    this.fans.setText(`${world.fans} FANS  ×${world.band.members.length}`);
+    this.encores.setText(`ENCORES ${world.encores}`);
+    pen.clear();
+    this.bar(this.solo, world.band.has('lead'), world.lead.charge);
+    this.bar(this.scream, world.band.has('vocals'), world.vocals.charge);
+  }
+
+  private bar(label: Phaser.GameObjects.Text, visible: boolean, charge: number): void {
+    label.setVisible(visible);
+    if (!visible) return;
+    label.setAlpha(charge === 1 ? 1 : 0.55);
+    this.pen.lineStyle(2, THEME.enemy).strokeRect(label.x, label.y + 11, 150, 8);
+    this.pen.fillStyle(charge === 1 ? THEME.band : THEME.enemy).fillRect(label.x, label.y + 11, 150 * charge, 8);
+  }
+
+  private say(message: string, detail: string, seconds: number): void {
+    this.message.setText(message);
+    this.detail.setText(detail);
+    this.messageSeconds = seconds;
+  }
+}

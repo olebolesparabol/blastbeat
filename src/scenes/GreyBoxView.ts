@@ -1,0 +1,237 @@
+import Phaser from 'phaser';
+import { laneY, LANE_HEIGHT, starsFor } from '../core/enemies/reviewer';
+import type { Enemy, GameEvent, Member } from '../core/types';
+import type { World } from '../core/World';
+import { FIELD } from '../tuning';
+import { MEMBER_LOOKS, THEME } from './theme';
+
+/** Someone who was just won over, on their way out. Only for show, so the rules don't know about them. */
+interface Convert {
+  x: number;
+  y: number;
+  size: number;
+  age: number;
+}
+
+/**
+ * Draws the whole world as simple boxes, from scratch every frame. It is meant to be thrown away: when the game
+ * is fun like this, real art replaces this one file.
+ */
+export class GreyBoxView {
+  private readonly pen: Phaser.GameObjects.Graphics;
+  private readonly letters: Phaser.GameObjects.Text[] = [];
+  private lettersUsed = 0;
+  private converts: Convert[] = [];
+  private booms: { x: number; y: number; age: number }[] = [];
+  private screamAge = Infinity;
+  private scroll = 0;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly world: World,
+  ) {
+    this.pen = scene.add.graphics();
+  }
+
+  handle(event: GameEvent): void {
+    if (event.type === 'boom') this.booms.push({ x: event.x, y: event.y, age: 0 });
+    if (event.type === 'scream') this.screamAge = 0;
+    if (event.type === 'converted') {
+      const { x, y, radius } = event.enemy;
+      this.converts.push({ x, y, size: radius, age: 0 });
+    }
+  }
+
+  draw(seconds: number): void {
+    this.pen.clear();
+    this.lettersUsed = 0;
+    this.scroll += seconds * 120;
+    this.drawBackground();
+    this.drawConverts(seconds);
+    this.world.enemies.forEach((enemy) => this.drawEnemy(enemy));
+    this.drawShots();
+    this.drawStage();
+    this.drawPickups();
+    this.drawHazards();
+    this.drawBlasts(seconds);
+    this.letters.slice(this.lettersUsed).forEach((letter) => letter.setVisible(false));
+  }
+
+  /** 1 on the beat, fading to 0 before the next. Everything nods with it. */
+  private get nod(): number {
+    const beat = this.world.beat.position / 4;
+    return 1 - (beat - Math.floor(beat));
+  }
+
+  private drawBackground(): void {
+    const { pen, scroll } = this;
+    // Each layer moves at its own speed, which is what makes a flat picture look deep.
+    for (const { color, speed, gap, width, height } of [
+      { color: THEME.far, speed: 0.25, gap: 190, width: 120, height: 190 },
+      { color: THEME.near, speed: 0.8, gap: 260, width: 90, height: 95 },
+    ]) {
+      const first = Math.floor((scroll * speed) / gap);
+      for (let i = first; i < first + FIELD.width / gap + 2; i++) {
+        const tall = height * (0.55 + 0.45 * Math.abs(Math.sin(i * 12.9)));
+        pen.fillStyle(color).fillRect(i * gap - scroll * speed, FIELD.height - tall, width, tall);
+      }
+    }
+    // Rain, so you can feel the speed.
+    pen.lineStyle(1, 0xffffff, 0.09);
+    for (let i = 0; i < 40; i++) {
+      const x = (((i * 137.5 - scroll * 5) % 1000) + 1000) % 1000;
+      const y = (i * 89 + scroll * 2) % FIELD.height;
+      pen.lineBetween(x, y, x - 26, y + 10);
+    }
+  }
+
+  private drawStage(): void {
+    const { pen, world, nod } = this;
+    const { x, y, safeSeconds } = world.stage;
+    const alpha = safeSeconds > 0 && Math.floor(safeSeconds * 12) % 2 === 0 ? 0.35 : 1;
+    pen.fillStyle(THEME.enemyLight, alpha).fillRect(x - 68, y + 13, 136, 9);
+    pen.lineStyle(2, THEME.enemy, alpha);
+    for (let i = -60; i < 60; i += 20) {
+      pen.lineBetween(x + i, y + 22, x + i + 10, y + 34);
+      pen.lineBetween(x + i + 10, y + 34, x + i + 20, y + 22);
+    }
+    for (const member of world.band.members) {
+      const seatX = x + MEMBER_LOOKS[member].seat;
+      const silent = world.band.muted[member] !== undefined;
+      this.drawMember(member, seatX, y - (world.playing && !silent ? nod * 5 : 0), alpha, silent);
+    }
+    // The only spot that can be hit.
+    pen.fillStyle(0xffffff, alpha).fillCircle(x, y, 5);
+    pen.lineStyle(2, 0x000000, alpha).strokeCircle(x, y, world.stage.radius);
+  }
+
+  private drawMember(member: Member, x: number, y: number, alpha: number, silent = false): void {
+    if (silent) this.pen.lineStyle(2, THEME.band, 0.5).strokeRect(x - 10, y - 14, 20, 26);
+    else this.pen.fillStyle(THEME.band, alpha).fillRect(x - 11, y - 15, 22, 28);
+    this.letter(MEMBER_LOOKS[member].letter, x, y - 2, 13, silent ? THEME.muted : THEME.ink);
+  }
+
+  private drawPickups(): void {
+    for (const { member, x, y, fallen, secondsLeft } of this.world.pickups.list) {
+      const hurry = fallen && secondsLeft < 1.2 && Math.floor(secondsLeft * 10) % 2 === 0;
+      this.pen.lineStyle(3, THEME.band, hurry ? 0.2 : 0.9).strokeCircle(x, y, 26 + this.nod * 5);
+      this.drawMember(member, x, y, hurry ? 0.3 : 1);
+      if (fallen) this.pen.fillStyle(THEME.band).fillRect(x - 25, y + 38, (50 * secondsLeft) / this.world.tuning.band.catchSeconds, 4);
+    }
+  }
+
+  private drawShots(): void {
+    const { pen, world } = this;
+    for (const { kind, x, y } of world.shots) {
+      if (kind === 'bullet') pen.fillStyle(THEME.band).fillRect(x - 9, y - 2, 18, 4);
+      else if (kind === 'grenade') pen.fillStyle(THEME.band).fillCircle(x, y, 8);
+      else pen.fillStyle(THEME.band).fillCircle(x, y, 5).fillRect(x + 3, y - 14, 2, 14);
+    }
+    if (world.lead.beamSteps > 0) {
+      const { x, y } = world.stage;
+      const half = world.tuning.lead.beamHalfHeight;
+      pen.fillStyle(0xffffff, 0.25).fillRect(x + 40, y - half * 1.8, FIELD.width, half * 3.6);
+      pen.fillStyle(0xffffff).fillRect(x + 40, y - half * 0.7, FIELD.width, half * 1.4);
+    }
+  }
+
+  private drawEnemy(enemy: Enemy): void {
+    const { pen, nod } = this;
+    const { x, y, radius } = enemy;
+    switch (enemy.kind) {
+      case 'pop':
+        pen.fillStyle(enemy.shoots ? THEME.enemyLight : THEME.enemy).fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        this.letter('P', x, y, 14, THEME.ink);
+        break;
+      case 'jazz':
+        pen.fillStyle(THEME.enemy).fillEllipse(x, y, radius * 2.1, radius * 2.4);
+        pen.fillRect(x - 24, y - radius - 4, 48, 6).fillRect(x - 14, y - radius - 16, 28, 14); // The hat.
+        if (enemy.aiming) pen.lineStyle(4, THEME.danger).strokeCircle(x, y, radius + 9);
+        this.letter('J', x, y + 2, 16, THEME.ink);
+        break;
+      case 'reviewer': {
+        for (const lane of enemy.lanes) {
+          pen.fillStyle(THEME.danger, 0.1 + nod * 0.12).fillRect(0, laneY(lane) - LANE_HEIGHT / 2 + 8, FIELD.width, LANE_HEIGHT - 16);
+        }
+        pen.fillStyle(THEME.enemyLight).fillRect(x - radius, y - radius, radius * 2, radius * 2.2);
+        pen.lineStyle(4, THEME.background).strokeCircle(x - 16, y - 12, 14).strokeCircle(x + 20, y - 12, 14);
+        pen.lineBetween(x - 2, y - 12, x + 6, y - 12).lineBetween(x - 18, y + 26, x + 18, y + 20);
+        const width = 420;
+        const left = FIELD.width / 2 - width / 2;
+        pen.lineStyle(2, THEME.enemyLight).strokeRect(left, 52, width, 10);
+        pen.fillStyle(THEME.enemyLight).fillRect(left, 52, (width * enemy.health) / enemy.maxHealth, 10);
+        for (let i = 0; i < 5; i++) this.star(FIELD.width / 2 - 48 + i * 24, 80, 10, i < starsFor(enemy), THEME.enemyLight);
+      }
+    }
+  }
+
+  private drawHazards(): void {
+    const { pen } = this;
+    for (const { kind, x, y, radius } of this.world.hazards) {
+      if (kind === 'star') this.star(x, y, radius * 1.15, true, THEME.danger);
+      else if (kind === 'hollowStar') this.star(x, y, radius * 1.15, false, THEME.enemy);
+      else if (kind === 'page') {
+        pen.fillStyle(THEME.danger).fillRect(x - 13, y - 17, 26, 34);
+        pen.lineStyle(2, THEME.background);
+        for (let i = -10; i <= 10; i += 6) pen.lineBetween(x - 8, y + i, x + 8, y + i);
+      } else {
+        pen.fillStyle(THEME.danger).fillCircle(x, y, radius);
+        pen.fillStyle(0xffffff).fillCircle(x, y, radius * 0.4);
+      }
+    }
+  }
+
+  /** New metal fans fall away, headbanging. */
+  private drawConverts(seconds: number): void {
+    for (const convert of this.converts) {
+      convert.age += seconds;
+      convert.x -= seconds * 90;
+      convert.y += seconds * (60 + convert.age * 260);
+      const { x, y, size, age } = convert;
+      const bang = this.nod * size * 0.6;
+      this.pen.fillStyle(THEME.band, Math.max(0, 1 - age / 1.6));
+      this.pen.fillRect(x - size * 0.7, y, size * 1.4, size).fillRect(x - size * 0.5 - bang * 0.6, y - size + bang, size, size);
+      this.pen.fillRect(x + size * 0.6, y - size * 1.2, 4, size * 1.4).fillRect(x + size * 0.6 + 9, y - size * 1.2, 4, size * 1.4); // Horns.
+    }
+    this.converts = this.converts.filter(({ age }) => age < 1.6);
+  }
+
+  private drawBlasts(seconds: number): void {
+    const { pen, world } = this;
+    for (const boom of this.booms) {
+      boom.age += seconds;
+      const share = boom.age / 0.3;
+      pen.lineStyle(6 * (1 - share) + 1, 0xffffff, Math.max(0, 1 - share)).strokeCircle(boom.x, boom.y, world.tuning.bass.radius * Math.min(1, 0.4 + share));
+    }
+    this.booms = this.booms.filter(({ age }) => age < 0.3);
+    this.screamAge += seconds;
+    if (this.screamAge > 0.7) return;
+    for (const delay of [0, 0.1, 0.2]) {
+      const age = this.screamAge - delay;
+      if (age > 0) pen.lineStyle(8, 0xffffff, Math.max(0, 0.8 - age * 1.4)).strokeCircle(world.stage.x, world.stage.y, age * 1500);
+    }
+  }
+
+  private star(x: number, y: number, size: number, filled: boolean, color: number): void {
+    const points = Array.from({ length: 10 }, (_, i) => {
+      const angle = (i * Math.PI) / 5 - Math.PI / 2;
+      const reach = i % 2 === 0 ? size : size * 0.45;
+      return new Phaser.Math.Vector2(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach);
+    });
+    if (filled) this.pen.fillStyle(color).fillPoints(points, true);
+    else this.pen.lineStyle(2, color, 0.6).strokePoints(points, true);
+  }
+
+  /** Reuses the same text objects every frame, because making new ones is slow. */
+  private letter(text: string, x: number, y: number, size: number, color: string): void {
+    let letter = this.letters[this.lettersUsed];
+    if (!letter) {
+      letter = this.scene.add.text(0, 0, '', { fontFamily: THEME.font, fontSize: '16px' }).setOrigin(0.5);
+      this.letters.push(letter);
+    }
+    this.lettersUsed += 1;
+    if (letter.text !== text) letter.setText(text);
+    if (letter.style.color !== color) letter.setColor(color);
+    letter.setPosition(x, y).setScale(size / 16).setVisible(true);
+  }
+}
