@@ -58,6 +58,8 @@ export interface Subwoofer extends EnemyBase {
 export interface HypeMan extends EnemyBase {
   kind: 'hype';
   homeX: number;
+  /** Where he hides, or null if there is nobody to hide behind. */
+  hiding: { x: number; y: number } | null;
   seconds: number;
 }
 

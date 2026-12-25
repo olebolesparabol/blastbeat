@@ -2,7 +2,7 @@ import type { BossKind, Wave } from '../../song/structure';
 import type { Enemy } from '../types';
 import type { World } from '../World';
 import { addDj, moveDj, onDjStep } from './dj';
-import { addHypeMen, moveHypeMan } from './hypeMan';
+import { addHypeMen, moveHypeMan, onHypeStep } from './hypeMan';
 import { addJazz, moveJazz, onJazzStep } from './jazz';
 import { addPopWave, movePop, onPopStep } from './pop';
 import { addReviewer, moveReviewer, onReviewerStep } from './reviewer';
@@ -26,7 +26,7 @@ export function onEnemyStep(world: World, enemy: Enemy, step: number): void {
     case 'sub':
       return onSubwooferStep(world, enemy);
     case 'hype':
-      return; // All talk.
+      return onHypeStep(world, enemy);
     case 'dj':
       return onDjStep(world, enemy, step);
     case 'jazz':

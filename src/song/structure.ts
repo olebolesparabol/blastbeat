@@ -68,12 +68,12 @@ export const SECTIONS: readonly Section[] = [
     part: 'verse',
     bars: 16,
     waves: [
-      { bar: 1, enemy: 'hype', count: 1 },
-      { bar: 2, enemy: 'pop', count: 6, shape: 'block' },
+      { bar: 1, enemy: 'pop', count: 6, shape: 'block' },
+      { bar: 2, enemy: 'hype', count: 1 }, // Always a bar after a crowd, so he has someone to hide behind.
       { bar: 5, enemy: 'pop', count: 6, shape: 'line' },
       { bar: 8, enemy: 'sub', count: 2 },
-      { bar: 11, enemy: 'hype', count: 1 },
-      { bar: 12, enemy: 'pop', count: 7, shape: 'arrow' },
+      { bar: 11, enemy: 'pop', count: 7, shape: 'arrow' },
+      { bar: 12, enemy: 'hype', count: 1 },
     ],
   },
   {
@@ -95,12 +95,12 @@ export const SECTIONS: readonly Section[] = [
     bars: 16,
     waves: [
       { bar: 0, enemy: 'pop', count: 12, shape: 'block' },
-      { bar: 2, enemy: 'hype', count: 1 },
       { bar: 3, enemy: 'pop', count: 9, shape: 'arrow' },
+      { bar: 4, enemy: 'hype', count: 1 },
       { bar: 6, enemy: 'sub', count: 1 },
       { bar: 7, enemy: 'pop', count: 9, shape: 'line' },
-      { bar: 10, enemy: 'hype', count: 1 },
       { bar: 11, enemy: 'pop', count: 9, shape: 'arrow' },
+      { bar: 12, enemy: 'hype', count: 1 },
       { bar: 13, enemy: 'pop', count: 12, shape: 'block' },
     ],
   },

@@ -37,7 +37,7 @@ enemy: **small** ones who come in numbers, a **tank** who takes a beating, a **t
 | Genres | Pop and EDM | Jazz and R&B | Metalcore and nu metal |
 | Small | K-pop fans: identical, in sync, shoot on the beat | Finger-snapping kittens | Mosh pit kids |
 | Tank | The bass pusher: a guy behind a huge soundbox. Two bars of build-up, and then the drop | A bear with a double bass | A huge guy in even bigger trousers |
-| Troublemaker | The hype man: all others dance and shoot twice as much | A crooner who charms a member into not playing | A clean singer who heals in the chorus |
+| Troublemaker | The hype man: all others dance and shoot twice as much. Hides behind the crowd | A crooner who charms a member into not playing | A clean singer who heals in the chorus |
 | Boss | The DJ, who only presses Play | A very vain big band cat | The critic |
 | Our song | Melodic, full of arpeggios | Heavy and swinging, all about the guitar solo | Blastbeats and atmospheric black metal |
 | Chords | From Japan: Komuro, the royal road, Marunouchi | The classic 2-5-1 | |

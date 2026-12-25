@@ -1,11 +1,11 @@
+import { STEPS_PER_BEAT } from '../Beat';
 import { between } from '../random';
 import type { Subwoofer } from '../types';
 import type { World } from '../World';
 import { FIELD } from '../../tuning';
 
-/** Two bars of build-up, the drop, and then a bar to breathe. */
+/** Two bars of build-up, and then the drop. */
 const BUILD_UP = 32;
-const CYCLE = 48;
 
 export function addSubwoofers(world: World, count: number): void {
   for (let i = 0; i < count; i++) {
@@ -26,11 +26,12 @@ export function addSubwoofers(world: World, count: number): void {
 /** The tank. It announces the drop for so long that there is no excuse for standing in the way. */
 export function onSubwooferStep(world: World, sub: Subwoofer): void {
   if (sub.x > FIELD.width - 50) return;
-  const now = sub.steps % CYCLE;
+  const { waveSpeed, restBeats } = world.tuning.sub;
+  // The step of the drop itself is part of the rest, so there is always at least one.
+  const now = sub.steps % (BUILD_UP + Math.max(1, restBeats * STEPS_PER_BEAT));
   sub.steps += 1;
   sub.charge = now < BUILD_UP ? (now + 1) / BUILD_UP : 0;
   if (now !== BUILD_UP) return;
-  const { waveSpeed } = world.tuning.sub;
   const middle = Math.atan2(world.stage.y - sub.y, world.stage.x - sub.x);
   for (const side of [-1, 0, 1]) {
     const angle = middle + side * 0.42;

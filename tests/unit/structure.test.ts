@@ -26,6 +26,14 @@ describe('the song', () => {
     expect(new Set(first.values()).size).toBe(3);
   });
 
+  it('sends the hype man in right after a crowd', () => {
+    for (const { waves } of SECTIONS) {
+      for (const { bar } of waves.filter(({ enemy }) => enemy === 'hype')) {
+        expect(waves.some((wave) => wave.enemy === 'pop' && wave.bar === bar - 1)).toBe(true);
+      }
+    }
+  });
+
   it('counts every step once, however long the frames are', () => {
     const steps: number[] = [];
     const beat = new Beat(0);

@@ -19,7 +19,7 @@ const SWAYED: Record<Boss['kind'], Record<number, string>> = {
 const INTRODUCTIONS: Partial<Record<Enemy['kind'], [name: string, tip: string]>> = {
   pop: ['K-pop fans', 'They light up just before they shoot'],
   sub: ['Bass pusher', 'Get out of the way before the drop'],
-  hype: ['Hype man', 'He speeds up all the others. Get him first'],
+  hype: ['Hype man', 'He hides behind the fans and speeds them up'],
 };
 
 /** The score, the band as a health bar, the charges, and the big messages. */

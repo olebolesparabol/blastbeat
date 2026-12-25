@@ -8,7 +8,7 @@ import { addSubwoofers } from '../../src/core/enemies/subwoofer';
 import { addJazz } from '../../src/core/enemies/jazz';
 import { addPopWave } from '../../src/core/enemies/pop';
 import { seededRandom } from '../../src/core/random';
-import type { Dj, Reviewer } from '../../src/core/types';
+import type { Dj, HypeMan, Reviewer } from '../../src/core/types';
 import { hitWith, input, newWorld, run, STEP } from '../helpers';
 
 describe('pop fans', () => {
@@ -158,7 +158,40 @@ describe('the subwoofer', () => {
   });
 });
 
+describe('how often the subwoofer drops', () => {
+  it('follows the tuning', () => {
+    const drops = (restBeats: number) => {
+      const world = newWorld(['drums'], seededRandom(2));
+      world.tuning.sub.restBeats = restBeats;
+      addSubwoofers(world, 1);
+      let waves = 0;
+      for (let i = 0; i < 18 / STEP; i++) {
+        world.stage.safeSeconds = 9;
+        waves += world.step(STEP, input()).filter((event) => event.type === 'enemyShot' && event.kind === 'wave').length;
+      }
+      return waves / 3;
+    };
+    expect(drops(2)).toBeGreaterThan(drops(6));
+  });
+});
+
 describe('the hype man', () => {
+  it('hides behind a crowd, and is on his own when it is gone', () => {
+    const world = newWorld(['drums'], seededRandom(2));
+    addPopWave(world, { bar: 0, enemy: 'pop', count: 7, shape: 'arrow', calm: true });
+    run(world, 1.3);
+    addHypeMen(world, 1);
+    run(world, 3);
+    const hype = world.enemies.find(({ kind }) => kind === 'hype') as HypeMan;
+    const fans = world.enemies.filter(({ kind }) => kind === 'pop');
+    expect(hype.x).toBeGreaterThan(Math.max(...fans.map(({ x }) => x)) - 10);
+    // Someone stands in the line of fire.
+    expect(fans.some(({ x, y }) => x < hype.x && Math.abs(y - hype.y) < 40)).toBe(true);
+    world.enemies = [hype];
+    run(world, 0.2);
+    expect(hype.hiding).toBeNull();
+  });
+
   it('makes the fans dance twice as fast until he is won over', () => {
     const distance = (hyped: boolean) => {
       const world = newWorld(['drums'], seededRandom(2));

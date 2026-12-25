@@ -1,5 +1,6 @@
 /** The song is counted in sixteenth notes: 4 steps to a beat, and 16 to a bar. */
 export const STEPS_PER_BAR = 16;
+export const STEPS_PER_BEAT = 4;
 
 /**
  * Where we are in the song. The rules run on this clock, and the music follows it, so shots and sounds

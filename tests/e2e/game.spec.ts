@@ -102,7 +102,7 @@ test('a right click screams', async ({ page }) => {
 
 test('every part of the song can be drawn', async ({ page }) => {
   test.setTimeout(90_000);
-  for (const [name, bar, wait] of [['subwoofer', 16, 5200], ['hype', 32, 4200], ['breakdown', 56, 4300], ['solo', 64, 5200]] as const) {
+  for (const [name, bar, wait] of [['subwoofer', 16, 5200], ['hype', 33, 5600], ['breakdown', 56, 4300], ['solo', 64, 5200]] as const) {
     await jumpTo(page, bar, FULL);
     await beSafe(page);
     await page.mouse.move(300, 200);
