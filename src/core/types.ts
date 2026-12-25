@@ -1,0 +1,102 @@
+/** The band. Drums are always there, and keys are a bonus. */
+export type Member = 'drums' | 'bass' | 'lead' | 'vocals' | 'keys';
+
+export interface Thing {
+  id: number;
+  x: number;
+  y: number;
+  radius: number;
+}
+
+export interface Moving extends Thing {
+  /** Velocity: pixels per second. Positive vy is down the screen. */
+  vx: number;
+  vy: number;
+}
+
+/** What the band fires. */
+export type Shot =
+  | (Moving & { kind: 'bullet'; damage: number })
+  /** `steps` is the beats left before it goes off, in sixteenth notes. */
+  | (Moving & { kind: 'grenade'; damage: number; steps: number })
+  | (Moving & { kind: 'homing'; damage: number });
+
+/** What the enemies fire. A `page` is a bad review: it follows you, mutes a member, and can be shot down. */
+export type Hazard = Moving &
+  ({ kind: 'plink' | 'blueNote' | 'star' | 'quote' } | { kind: 'hollowStar' } | { kind: 'page'; health: number });
+
+interface EnemyBase extends Thing {
+  health: number;
+}
+
+export interface PopFan extends EnemyBase {
+  kind: 'pop';
+  /** Only some of the group shoot, so there is always a gap. */
+  shoots: boolean;
+  /** Which move of the dance comes next. */
+  move: number;
+  vx: number;
+  vy: number;
+  moveSeconds: number;
+}
+
+export interface JazzPlayer extends EnemyBase {
+  kind: 'jazz';
+  homeX: number;
+  homeY: number;
+  seconds: number;
+  barsLeft: number;
+  /** The steps of this bar where it shoots. Never on the beat. */
+  shotSteps: number[];
+  /** True just before it shoots, so the player can see it coming. */
+  aiming: boolean;
+}
+
+export interface Reviewer extends EnemyBase {
+  kind: 'reviewer';
+  maxHealth: number;
+  seconds: number;
+  /** Bars since it arrived. */
+  bars: number;
+  /** The lanes that the next stars will fill, shown before they come. */
+  lanes: number[];
+}
+
+export type Enemy = PopFan | JazzPlayer | Reviewer;
+
+/** A band member to catch: either new, or one who just fell off the stage. */
+export interface Pickup extends Moving {
+  member: Member;
+  fallen: boolean;
+  secondsLeft: number;
+}
+
+/** What the player wants. The core never knows which device it came from. */
+export interface PlayerInput {
+  /** Keyboard direction, from -1 to 1 each. */
+  moveX: number;
+  moveY: number;
+  /** Mouse or finger position, or null while the keyboard is in use. */
+  target: { x: number; y: number } | null;
+  /** True while the band should play, which is how you shoot. */
+  play: boolean;
+  scream: boolean;
+}
+
+/** Something that just happened. The core reports it, and others decide how it looks and sounds. */
+export type GameEvent =
+  | { type: 'joined'; member: Member }
+  | { type: 'fellOff'; member: Member }
+  | { type: 'leftBand'; member: Member }
+  | { type: 'muted'; member: Member }
+  | { type: 'encore' }
+  | { type: 'boom'; x: number; y: number }
+  | { type: 'solo' }
+  | { type: 'scream' }
+  | { type: 'enemyHit'; x: number; y: number }
+  | { type: 'converted'; enemy: Enemy }
+  | { type: 'enemyShot'; kind: Hazard['kind'] }
+  | { type: 'rating'; stars: number; quote: string }
+  | { type: 'section'; name: string }
+  | { type: 'won' }
+  | { type: 'gameOver' };

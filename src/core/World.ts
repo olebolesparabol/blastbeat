@@ -1,0 +1,276 @@
+import { SECTIONS, sectionAt, SECTION_STARTS } from '../song/structure';
+import { FIELD, type Tuning } from '../tuning';
+import { Band } from './Band';
+import { barOf, Beat, stepInBar } from './Beat';
+import { addJazz, moveJazz, onJazzStep } from './enemies/jazz';
+import { addPopWave, movePop, onPopStep } from './enemies/pop';
+import { addReviewer, moveReviewer, onReviewerStep } from './enemies/reviewer';
+import { Pickups } from './Pickups';
+import type { Random } from './random';
+import type { Enemy, GameEvent, Hazard, Member, PlayerInput, Shot, Thing } from './types';
+import { GRAVITY, playBass } from './weapons/bass';
+import { playDrums } from './weapons/drums';
+import { playKeys } from './weapons/keys';
+import { LeadGuitar } from './weapons/lead';
+import { Vocals } from './weapons/vocals';
+
+export type Phase = 'playing' | 'won' | 'gameOver';
+
+export interface Start {
+  /** 0 is the beginning. */
+  bar: number;
+  members: readonly Member[];
+}
+
+/** `Omit` that keeps the parts of a union apart. */
+type WithoutId<T> = T extends unknown ? Omit<T, 'id'> : never;
+
+const touches = (a: Thing, b: Thing): boolean => Math.hypot(a.x - b.x, a.y - b.y) < a.radius + b.radius;
+
+/**
+ * The state of the game, and the order things happen in. The rules of each weapon and enemy
+ * live in their own files, and use the methods at the bottom to change the world.
+ */
+export class World {
+  phase: Phase = 'playing';
+  /** The score. Each one is worth more the bigger the band is. */
+  fans = 0;
+  encores: number;
+  readonly stage = { id: 0, x: 180, y: FIELD.height / 2, radius: 0, safeSeconds: 0 };
+  readonly band: Band;
+  readonly beat: Beat;
+  readonly lead = new LeadGuitar();
+  readonly vocals = new Vocals();
+  readonly pickups: Pickups;
+  enemies: Enemy[] = [];
+  shots: Shot[] = [];
+  hazards: Hazard[] = [];
+  /** True if the band is playing right now. The music uses it. */
+  playing = false;
+
+  private events: GameEvent[] = [];
+  private lastId = 0;
+
+  constructor(
+    readonly tuning: Tuning,
+    readonly random: Random,
+    start: Start = { bar: 0, members: ['drums'] },
+  ) {
+    this.encores = tuning.band.encores;
+    this.band = new Band(start.members);
+    this.beat = new Beat(start.bar);
+    this.pickups = new Pickups(SECTIONS.filter((_, i) => SECTION_STARTS[i] < start.bar).flatMap((s) => s.unlocks ?? []));
+  }
+
+  /** Move the world forward by `dt` seconds, and report what happened. */
+  step(dt: number, input: PlayerInput): GameEvent[] {
+    this.events = [];
+    if (this.phase !== 'playing') return this.events;
+    this.playing = input.play;
+    this.stage.radius = this.tuning.stage.hitRadius;
+    this.stage.safeSeconds = Math.max(0, this.stage.safeSeconds - dt);
+    this.moveStage(dt, input);
+    this.band.update(dt);
+    for (const step of this.beat.advance(dt, this.tuning.music.beatsPerMinute)) this.onStep(step, input.play);
+    this.lead.update(this, dt);
+    this.vocals.update(this, dt, input.scream);
+    this.pickups.update(this, dt);
+    this.moveShots(dt);
+    this.moveEnemies(dt);
+    this.moveHazards(dt);
+    return this.events;
+  }
+
+  /** Everything that follows the beat. */
+  private onStep(step: number, playing: boolean): void {
+    if (step >= 0 && stepInBar(step) === 0) this.onBar(barOf(step));
+    if (playing) {
+      playDrums(this, step);
+      playBass(this, step);
+      playKeys(this, step);
+    }
+    this.lead.onStep(this, step, playing);
+    for (const enemy of [...this.enemies]) {
+      if (enemy.kind === 'pop') onPopStep(this, enemy, step);
+      else if (enemy.kind === 'jazz') onJazzStep(this, enemy, step);
+      else onReviewerStep(this, enemy, step);
+    }
+    for (const shot of [...this.shots]) {
+      if (shot.kind !== 'grenade') continue;
+      shot.steps -= 1;
+      if (shot.steps < 0) this.explode(shot);
+    }
+  }
+
+  private onBar(bar: number): void {
+    const { section, barInSection, round } = sectionAt(bar);
+    if (barInSection === 0 && round === 0) {
+      this.emit({ type: 'section', name: section.name });
+      if (section.boss) addReviewer(this);
+    }
+    for (const wave of section.waves) {
+      if (wave.bar !== barInSection) continue;
+      if (wave.enemy === 'jazz') addJazz(this, wave.count);
+      else addPopWave(this, wave);
+    }
+    this.pickups.onBar(this, section, barInSection);
+  }
+
+  /** Mouse and keyboard have the same top speed, so neither is a cheat. */
+  private moveStage(dt: number, { moveX, moveY, target }: PlayerInput): void {
+    const { stage } = this;
+    const reach = this.tuning.stage.speed * dt;
+    const wantX = target ? target.x - stage.x : moveX * reach;
+    const wantY = target ? target.y - stage.y : moveY * reach;
+    const distance = Math.hypot(wantX, wantY);
+    const scale = distance > reach ? reach / distance : 1;
+    stage.x = Math.min(Math.max(stage.x + wantX * scale, 60), FIELD.width * 0.75);
+    stage.y = Math.min(Math.max(stage.y + wantY * scale, 40), FIELD.height - 40);
+  }
+
+  private moveShots(dt: number): void {
+    for (const shot of [...this.shots]) {
+      if (shot.kind === 'grenade') shot.vy += GRAVITY * dt;
+      if (shot.kind === 'homing') this.steer(shot, dt);
+      shot.x += shot.vx * dt;
+      shot.y += shot.vy * dt;
+      const page = this.hazards.find((hazard) => hazard.kind === 'page' && touches(shot, hazard));
+      const enemy = this.enemies.find((candidate) => touches(shot, candidate));
+      if (!page && !enemy) continue;
+      if (shot.kind === 'grenade') {
+        this.explode(shot);
+        continue;
+      }
+      this.shots = this.shots.filter((other) => other !== shot);
+      if (page) this.damageHazard(page, shot.damage);
+      else this.damageEnemy(enemy!, shot.damage);
+    }
+    this.shots = this.shots.filter(({ x, y }) => x < FIELD.width + 20 && x > -20 && y > -120 && y < FIELD.height + 60);
+  }
+
+  /** Turns a homing note towards the nearest enemy, a bit at a time. */
+  private steer(shot: Shot, dt: number): void {
+    const distance = (enemy: Enemy) => Math.hypot(enemy.x - shot.x, enemy.y - shot.y);
+    const onScreen = this.enemies.filter(({ x }) => x < FIELD.width);
+    const goal = onScreen.reduce<Enemy | null>((best, enemy) => (!best || distance(enemy) < distance(best) ? enemy : best), null);
+    const { speed } = this.tuning.keys;
+    const angle = goal ? Math.atan2(goal.y - shot.y, goal.x - shot.x) : 0;
+    const turn = Math.min(1, dt * 7);
+    shot.vx += (Math.cos(angle) * speed - shot.vx) * turn;
+    shot.vy += (Math.sin(angle) * speed - shot.vy) * turn;
+  }
+
+  private explode(grenade: Shot): void {
+    this.shots = this.shots.filter((other) => other !== grenade);
+    const blast = { ...grenade, radius: this.tuning.bass.radius };
+    this.emit({ type: 'boom', x: grenade.x, y: grenade.y });
+    this.enemies.filter((enemy) => touches(blast, enemy)).forEach((enemy) => this.damageEnemy(enemy, grenade.damage));
+    this.hazards.filter((hazard) => touches(blast, hazard)).forEach((hazard) => this.damageHazard(hazard, grenade.damage));
+  }
+
+  private moveEnemies(dt: number): void {
+    for (const enemy of this.enemies) {
+      if (enemy.kind === 'pop') movePop(enemy, dt);
+      else if (enemy.kind === 'jazz') moveJazz(enemy, dt);
+      else moveReviewer(enemy, dt);
+    }
+    this.enemies = this.enemies.filter(({ x }) => x > -60);
+    if (this.enemies.some((enemy) => touches(enemy, this.stage))) this.hitStage();
+  }
+
+  private moveHazards(dt: number): void {
+    for (const hazard of this.hazards) {
+      if (hazard.kind === 'page') {
+        const turn = Math.min(1, dt * 1.5);
+        const angle = Math.atan2(this.stage.y - hazard.y, this.stage.x - hazard.x);
+        hazard.vx += (Math.cos(angle) * this.tuning.reviewer.pageSpeed - hazard.vx) * turn;
+        hazard.vy += (Math.sin(angle) * this.tuning.reviewer.pageSpeed - hazard.vy) * turn;
+      }
+      hazard.x += hazard.vx * dt;
+      hazard.y += hazard.vy * dt;
+    }
+    this.hazards = this.hazards.filter(({ x, y }) => x > -50 && x < FIELD.width + 60 && y > -50 && y < FIELD.height + 50);
+
+    const hit = this.hazards.find((hazard) => hazard.kind !== 'hollowStar' && touches(hazard, this.stage));
+    if (!hit || this.stage.safeSeconds > 0) return;
+    this.hazards = this.hazards.filter((hazard) => hazard !== hit);
+    if (hit.kind === 'page') this.muteSomeone();
+    else this.hitStage();
+  }
+
+  private muteSomeone(): void {
+    const loud = this.band.members.filter((member) => !this.band.muted[member]);
+    if (loud.length === 0) return;
+    const member = loud[Math.floor(this.random() * loud.length)];
+    this.band.muted[member] = this.tuning.band.muteSeconds;
+    this.emit({ type: 'muted', member });
+  }
+
+  /** The last to join falls off. If only the drummer is left, it costs an encore. */
+  private hitStage(): void {
+    if (this.stage.safeSeconds > 0 || this.phase !== 'playing') return;
+    this.stage.safeSeconds = this.tuning.stage.safeSeconds;
+    const member = this.band.loseLast();
+    if (member) {
+      this.pickups.throwOff(this, member);
+      this.emit({ type: 'fellOff', member });
+      return;
+    }
+    if (this.encores === 0) {
+      this.phase = 'gameOver';
+      this.emit({ type: 'gameOver' });
+      return;
+    }
+    this.encores -= 1;
+    this.hazards = [];
+    this.stage.safeSeconds = this.tuning.stage.safeSeconds * 2;
+    this.pickups.offerNow(this);
+    this.emit({ type: 'encore' });
+  }
+
+  // What the weapons and enemies use.
+
+  emit(event: GameEvent): void {
+    this.events.push(event);
+  }
+
+  nextId(): number {
+    this.lastId += 1;
+    return this.lastId;
+  }
+
+  shoot(shot: WithoutId<Shot>): void {
+    this.shots.push({ ...shot, id: this.nextId() } as Shot);
+  }
+
+  addEnemy(enemy: WithoutId<Enemy>): void {
+    this.enemies.push({ ...enemy, id: this.nextId() } as Enemy);
+  }
+
+  addHazard(hazard: WithoutId<Hazard>): void {
+    this.hazards.push({ ...hazard, id: this.nextId() } as Hazard);
+    this.emit({ type: 'enemyShot', kind: hazard.kind });
+  }
+
+  /** The only place where an enemy loses health. Nobody dies here: they become metal fans. */
+  damageEnemy(enemy: Enemy, damage: number): void {
+    if (enemy.health <= 0 || enemy.x > FIELD.width + 10) return;
+    enemy.health -= damage;
+    this.emit({ type: 'enemyHit', x: enemy.x, y: enemy.y });
+    if (enemy.health > 0) return;
+    this.enemies = this.enemies.filter((other) => other !== enemy);
+    this.fans += this.tuning[enemy.kind].fans * this.band.members.length;
+    this.emit({ type: 'converted', enemy: { ...enemy } });
+    if (enemy.kind !== 'reviewer') return;
+    this.phase = 'won';
+    this.hazards = [];
+    this.emit({ type: 'won' });
+  }
+
+  /** Only a bad review can be shot down. */
+  damageHazard(hazard: Hazard, damage: number): void {
+    if (hazard.kind !== 'page') return;
+    hazard.health -= damage;
+    if (hazard.health <= 0) this.hazards = this.hazards.filter((other) => other !== hazard);
+  }
+}
