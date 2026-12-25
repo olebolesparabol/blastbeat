@@ -1,3 +1,4 @@
+import { sectionAt } from '../../src/song/structure';
 import { describe, expect, it } from 'vitest';
 import { hitWith, newWorld, run, STEP, input, types } from '../helpers';
 
@@ -80,6 +81,16 @@ describe('the band', () => {
   it('is not hurt by the stars that were not given', () => {
     const world = newWorld(['drums', 'bass']);
     expect(hitWith(world, 'hollowStar')).toEqual([]);
+  });
+
+  it('meets the bass player first, and then the rhythm guitarist', () => {
+    const offered = (bar: number, members: Parameters<typeof newWorld>[0]) => {
+      const world = newWorld(members);
+      world.pickups.onBar(world, sectionAt(bar).section, 0);
+      return world.pickups.list.map(({ member }) => member);
+    };
+    expect(offered(0, ['drums'])).toEqual(['bass']);
+    expect(offered(8, ['drums', 'bass'])).toEqual(['rhythm']);
   });
 
   it('only gets a keyboard player when it is complete', () => {

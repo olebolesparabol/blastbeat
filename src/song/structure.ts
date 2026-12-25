@@ -32,7 +32,7 @@ export const SECTIONS: readonly Section[] = [
     name: 'Intro',
     part: 'intro',
     bars: 8,
-    unlocks: ['rhythm'],
+    unlocks: ['bass'],
     waves: [
       { bar: 1, enemy: 'pop', count: 4, shape: 'line', calm: true },
       { bar: 4, enemy: 'pop', count: 5, shape: 'arrow', calm: true },
@@ -42,7 +42,7 @@ export const SECTIONS: readonly Section[] = [
     name: 'Verse',
     part: 'verse',
     bars: 16,
-    unlocks: ['bass', 'lead'],
+    unlocks: ['rhythm', 'lead'],
     waves: [
       { bar: 0, enemy: 'pop', count: 5, shape: 'line' },
       { bar: 3, enemy: 'pop', count: 6, shape: 'block' },
