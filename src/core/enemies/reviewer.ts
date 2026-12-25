@@ -55,7 +55,7 @@ export function onReviewerStep(world: World, boss: Reviewer, step: number): void
   }
   if (turn === 2 && now === 0) {
     const { pageSpeed, pageHealth } = world.tuning.reviewer;
-    world.addHazard({ kind: 'page', x: boss.x - 60, y: boss.y, vx: -pageSpeed, vy: 0, radius: 16, health: pageHealth });
+    world.addHazard({ kind: 'page', x: boss.x - 60, y: boss.y, vx: -pageSpeed, vy: 0, radius: 16, health: pageHealth, speed: pageSpeed });
   }
   if (turn === 3 && (now === 0 || now === 8)) {
     const { spreadSpeed } = world.tuning.reviewer;

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { isBoss, moodOf } from '../core/enemies/boss';
+import { BANDLEADER_LAST_QUOTE } from '../core/enemies/bandleader';
 import { DJ_LAST_QUOTE } from '../core/enemies/dj';
+import { LAST_QUOTE } from '../core/enemies/reviewer';
 import type { Boss, Enemy, GameEvent, Member } from '../core/types';
 import { starsForFans } from '../core/review';
 import type { World } from '../core/World';
@@ -12,13 +14,20 @@ const LINE_UP: readonly Member[] = ['drums', 'bass', 'rhythm', 'lead', 'vocals',
 /** What you notice as a boss loses his grip, by his mood. */
 const SWAYED: Record<Boss['kind'], Record<number, string>> = {
   dj: { 2: 'He only pressed Play!', 3: 'He has no idea what those do!', 4: 'It isn’t even plugged in!' },
+  bandleader: { 2: 'His hat is slipping!', 3: 'Is that a bald spot?', 4: 'He is purring to the drums!' },
   reviewer: { 2: 'Were those horns?', 3: 'Did he just smile?', 4: 'He is headbanging!' },
 };
+
+/** What a boss says when he has seen the light. */
+const LAST_QUOTES: Record<Boss['kind'], string> = { dj: DJ_LAST_QUOTE, bandleader: BANDLEADER_LAST_QUOTE, reviewer: LAST_QUOTE };
 
 /** A few words the first time someone shows up. The bosses don't need any. */
 const INTRODUCTIONS: Partial<Record<Enemy['kind'], [name: string, tip: string]>> = {
   pop: ['K-pop fans', 'They light up just before they shoot'],
   sub: ['Bass pusher', 'Get out of the way before the drop'],
+  kitten: ['Finger-snapping kittens', 'They snap on two and four'],
+  bear: ['Bear with a double bass', 'His notes bounce. Go over or under'],
+  crooner: ['The crooner', 'Shoot his kisses, or someone falls in love'],
   hype: ['Hype man', 'He hides behind the fans and speeds them up'],
 };
 
@@ -58,20 +67,21 @@ export class Hud {
 
   handle(event: GameEvent): void {
     const name = 'member' in event ? MEMBER_NAMES[event.member].name : '';
-    if (event.type === 'section') this.say(event.name, '', 1.6);
+    if (event.type === 'section') this.say(event.name, event.tip, event.tip ? 2.6 : 1.6);
     if (event.type === 'joined') this.say(name, MEMBER_NAMES[event.member].does, 2.6);
     if (event.type === 'fellOff') {
       this.lost = { member: event.member, seconds: 1.2 };
       this.say(`${name} was hit!`, 'Fly over and catch them', 1.8);
     }
     if (event.type === 'leftBand') this.say(`${name} left the band`, 'Creative differences', 1.8);
-    if (event.type === 'muted') this.say(`${name} won't play`, 'That review hurt', 1.8);
+    if (event.type === 'muted') this.say(`${name} won't play`, event.by === 'kiss' ? 'In love. Get rid of the crooner' : 'That review hurt', 1.8);
+    if (event.type === 'sober') this.say('It was only a crush', 'Everyone plays again', 1.8);
     if (event.type === 'encore') this.say('Encore!', 'The drummer was hit, and that cost you an encore', 2.2);
     if (event.type === 'introduced') {
       const [title, tip] = INTRODUCTIONS[event.kind] ?? [];
       if (title && tip) this.say(title, tip, 2.8);
     }
-    if (event.type === 'won') this.say(DJ_LAST_QUOTE, '', 3);
+    if (event.type === 'won') this.say(LAST_QUOTES[this.world.level.sections.at(-1)!.boss!], '', 3);
     if (event.type === 'swayed') this.say(SWAYED[event.kind][event.mood] ?? '', '', 1.8);
     if (event.type === 'says') this.say(event.quote, '', 2.2);
   }

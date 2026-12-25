@@ -226,6 +226,131 @@ def crowd(seed, count, size, height, colour, rim):
     return image
 
 
+# The jazz club: teal, wine red, and far too little light.
+LAMP = (255, 196, 120)
+NEON = [(255, 96, 176), (96, 220, 230), (176, 130, 255)]
+
+
+def lamp_shade(d, x, y, size, glow):
+    d.polygon([(x - size, y), (x - size * 0.5, y - size), (x + size * 0.5, y - size), (x + size, y)], fill=glow)
+
+
+def club(height=270):
+    """The room: bricks, curtains, a small stage with a piano, and a bar with more bottles than guests."""
+    image = Image.new("RGBA", (WIDTH, height), (22, 40, 52, 255))
+    d = ImageDraw.Draw(image)
+    rnd = random.Random(12)
+    # Bricks.
+    for row, y in enumerate(range(0, height, 8)):
+        for x in range(-16 + (row % 2) * 8, WIDTH, 16):
+            shade = rnd.choice([(24, 44, 56), (26, 47, 60), (22, 40, 52), (29, 52, 64)])
+            d.rectangle([x + 1, y + 1, x + 15, y + 7], fill=shade)
+        d.line([(0, y), (WIDTH, y)], fill=(16, 30, 42))
+    floor = height - 46
+    d.rectangle([0, floor, WIDTH, height], fill=(20, 24, 40))
+    for x in range(0, WIDTH, 24):
+        d.line([(x, floor), (x - 14, height)], fill=(28, 32, 52))
+    d.rectangle([0, floor - 34, WIDTH, floor], fill=(30, 26, 48))  # Panels.
+    d.line([(0, floor - 34), (WIDTH, floor - 34)], fill=(58, 44, 78))
+    for x in range(8, WIDTH, 32):
+        d.rectangle([x, floor - 28, x + 18, floor - 6], outline=(44, 36, 66))
+
+    # The stage, with a curtain and a grand piano that nobody plays right now.
+    left, right = 26, 178
+    d.rectangle([left, 26, right, floor], fill=(30, 14, 36))
+    for x in range(left, right, 6):
+        d.rectangle([x, 26, x + 3, floor - 8], fill=(84, 26, 62) if (x // 6) % 2 else (64, 20, 52))
+    for k in range(5):  # The valance.
+        x = left + k * (right - left) / 5
+        d.pieslice([x - 1, 6, x + (right - left) / 5 + 1, 44], 0, 180, fill=(104, 32, 74))
+    d.rectangle([left - 5, 18, right + 5, 26], fill=(70, 48, 84))
+    d.rectangle([left - 8, floor - 10, right + 8, floor + 4], fill=(46, 32, 62))
+    d.line([(left - 8, floor - 10), (right + 8, floor - 10)], fill=(98, 70, 120))
+    piano = (14, 12, 26)
+    d.polygon([(96, floor - 34), (150, floor - 34), (158, floor - 44), (120, floor - 48), (92, floor - 40)], fill=piano)
+    d.polygon([(104, floor - 46), (152, floor - 44), (140, floor - 78), (120, floor - 72)], fill=(22, 18, 38))
+    d.line([(96, floor - 34), (88, floor - 34)], fill=(200, 200, 210), width=2)
+    for x in (98, 146):
+        d.line([(x, floor - 34), (x, floor - 11)], fill=piano, width=3)
+    # A microphone that is waiting for someone.
+    d.line([(58, floor - 50), (58, floor - 11)], fill=(120, 120, 150))
+    d.ellipse([55, floor - 56, 61, floor - 49], fill=(150, 150, 180))
+
+    # The bar.
+    left, right = 262, 432
+    d.rectangle([left, 74, right, floor - 30], fill=(18, 20, 36))
+    for shelf in range(3):
+        y = 96 + shelf * 24
+        d.rectangle([left + 6, y, right - 6, y + 2], fill=(78, 56, 90))
+        x = left + 9
+        while x < right - 12:
+            tall, wide = rnd.randint(9, 17), rnd.choice((4, 5, 6))
+            colour = rnd.choice([(40, 110, 104), (108, 52, 92), (60, 72, 130), (132, 92, 74), (46, 84, 120)])
+            d.rectangle([x, y - tall, x + wide - 1, y - 1], fill=colour)
+            d.rectangle([x + wide // 2 - 1, y - tall - 4, x + wide // 2, y - tall], fill=colour)
+            d.point((x, y - tall + 1), fill=(190, 200, 220))
+            x += wide + rnd.randint(1, 4)
+    d.rectangle([left - 10, floor - 32, right + 10, floor], fill=(62, 38, 66))
+    d.rectangle([left - 14, floor - 36, right + 14, floor - 32], fill=(110, 74, 110))
+    for x in range(left, right, 28):
+        d.rectangle([x, floor - 26, x + 18, floor - 6], outline=(86, 54, 88))
+        d.line([(x + 8, floor), (x + 8, floor + 14)], fill=(70, 60, 90))
+        d.ellipse([x, floor - 4, x + 16, floor], fill=(104, 40, 78))
+
+    # Neon: a cat that has had a few, and a crescent moon.
+    x, y = 346, 38
+    d.arc([x - 15, y - 13, x + 15, y + 15], 0, 360, fill=NEON[0], width=2)
+    for side in (-1, 1):
+        d.line([(x + side * 13, y - 6), (x + side * 14, y - 20), (x + side * 5, y - 12)], fill=NEON[0], width=2)
+        d.arc([x + side * 6 - 3, y - 4, x + side * 6 + 3, y + 2], 180, 360, fill=NEON[1])
+        d.line([(x + side * 10, y + 5), (x + side * 20, y + 3)], fill=NEON[1])
+    d.arc([x - 5, y + 2, x + 5, y + 10], 10, 170, fill=NEON[1])
+    d.arc([222, 60, 250, 88], 60, 300, fill=NEON[2], width=2)
+    d.arc([229, 60, 253, 86], 95, 262, fill=NEON[2])
+    # Pictures of cats who were famous once.
+    for x, y in ((196, 62), (214, 104), (190, 118), (446, 70), (454, 112)):
+        d.rectangle([x, y, x + 16, y + 20], fill=(70, 52, 78))
+        d.rectangle([x + 2, y + 2, x + 14, y + 18], fill=(38, 62, 74))
+        d.ellipse([x + 4, y + 7, x + 12, y + 15], fill=(16, 26, 36))
+        d.polygon([(x + 4, y + 9), (x + 4, y + 4), (x + 8, y + 8)], fill=(16, 26, 36))
+        d.polygon([(x + 12, y + 9), (x + 12, y + 4), (x + 8, y + 8)], fill=(16, 26, 36))
+    # Lamps on long cords.
+    for x in (222, 300, 392, 462):
+        d.line([(x, 0), (x, 30)], fill=(12, 20, 30))
+        lamp_shade(d, x, 40, 11, (112, 84, 96))
+        d.line([(x - 9, 41), (x + 9, 41)], fill=LAMP, width=2)
+    return image
+
+
+def guests(seed, count, size, height, colour, rim):
+    """Pairs of ears at small round tables. A lamp on each, and a glass that is always half empty."""
+    rnd = random.Random(seed)
+    image = Image.new("RGBA", (WIDTH, height), (0, 0, 0, 0))
+    d = ImageDraw.Draw(image)
+    d.rectangle([0, height - int(size * 0.7), WIDTH, height], fill=colour)
+    for k in range(count):
+        middle = (k + 0.5) * WIDTH / count + rnd.uniform(-size, size)
+        lift = rnd.uniform(0, size * 0.5)
+        for cx in (middle - WIDTH, middle, middle + WIDTH):
+            table = height - size * 1.7 - lift
+            for side in (-1, 1):
+                if (k * 2 + side) % 5 == 0:
+                    continue  # Somebody went home early.
+                x, y = cx + side * size * 2.1, table - size * 1.5
+                r = size * 0.62
+                d.ellipse([x - r, y - r, x + r, y + r], fill=colour)
+                for ear in (-1, 1):
+                    d.polygon([(x + ear * r * 0.95, y), (x + ear * r, y - r * 1.8), (x + ear * r * 0.1, y - r * 0.7)], fill=colour)
+                d.arc([x - r, y - r, x + r, y + r], 200, 340, fill=rim)
+                d.ellipse([x - size, y + r * 0.8, x + size, y + size * 3.4], fill=colour)
+            d.ellipse([cx - size * 1.7, table - size * 0.3, cx + size * 1.7, table + size * 0.3], fill=colour, outline=rim)
+            d.rectangle([cx - size * 0.2, table, cx + size * 0.2, height], fill=colour)
+            lamp_shade(d, cx, table - size * 0.8, size * 0.6, (150, 100, 92))
+            d.line([(cx, table - size * 0.8), (cx, table - 1)], fill=rim)
+            d.rectangle([cx + size * 0.9, table - size * 0.6, cx + size * 1.2, table - 1], fill=(90, 140, 150))
+    return image
+
+
 def backdrop():
     """All the strips in one picture, one below the other. The shader knows where each one begins (see backdrop.frag.ts)."""
     strips = [
@@ -235,6 +360,9 @@ def backdrop():
         fairground(),
         crowd(7, 46, 7, 52, NIGHT[1], (74, 44, 110)),
         crowd(8, 24, 12, 76, (12, 8, 24), (60, 34, 92)),
+        club(),
+        guests(5, 8, 10, 60, (18, 22, 38), (60, 66, 100)),
+        guests(6, 5, 17, 84, (9, 12, 24), (48, 54, 86)),
     ]
     sheet = Image.new("RGBA", (WIDTH, sum(strip.height for strip in strips)), (0, 0, 0, 0))
     y = 0

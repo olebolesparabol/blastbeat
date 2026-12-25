@@ -12,9 +12,14 @@
   "sub": { "health": 70, "restBeats": 3, "waveSpeed": 250, "fans": 8 },
   "hype": { "health": 35, "hideDistance": 45, "fans": 5 },
   "dj": { "health": 700, "wallSpeed": 235, "gap": 215, "stickSpeed": 180, "fans": 100 },
+  "kitten": { "health": 14, "speed": 75, "snapSpeed": 260, "snapChance": 0.5, "fans": 1 },
+  "bear": { "health": 130, "restBeats": 2, "noteSpeed": 230, "fans": 8 },
+  "crooner": { "health": 50, "kissSpeed": 130, "kissHealth": 5, "fans": 5 },
+  "bandleader": { "health": 750, "brassSpeed": 330, "spraySpeed": 210, "fans": 100 },
   "jazz": { "health": 26, "bulletSpeed": 225, "shotsPerBar": 2, "staysBars": 8, "fans": 5 },
   "reviewer": { "health": 800, "starSpeed": 310, "pageSpeed": 150, "pageHealth": 6, "spreadSpeed": 180, "fans": 100 },
-  "review": { "twoStars": 1600, "threeStars": 1900 },
-  "music": { "beatsPerMinute": 180, "volume": 0.7 },
+  "festival": { "beatsPerMinute": 180, "power": 1, "twoStars": 1400, "threeStars": 1750 },
+  "jazzClub": { "beatsPerMinute": 132, "power": 1.4, "twoStars": 1500, "threeStars": 1850 },
+  "music": { "volume": 0.7 },
   "effects": { "shake": 1.2 }
 }

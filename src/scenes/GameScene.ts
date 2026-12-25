@@ -5,6 +5,8 @@ import { seededRandom } from '../core/random';
 import { reviewOf } from '../core/review';
 import type { GameEvent } from '../core/types';
 import { World, type Start } from '../core/World';
+import { levelAfter, levelOf } from '../levels';
+import type { LevelId } from '../levels/Level';
 import { loadTuning } from '../tuning';
 import type { EndData } from './EndScene';
 import { Hud } from './Hud';
@@ -14,12 +16,14 @@ import { WorldView } from './view/WorldView';
 export interface GameData {
   /** The same seed gives the same game. */
   seed: number;
+  level: LevelId;
   start: Start;
 }
 
-export const newGame = (start: Start = { bar: 0, members: ['drums'] }): GameData => ({
+export const newGame = (level: LevelId, { bar = 0, members = levelOf(level).band }: Partial<Start> = {}): GameData => ({
   seed: Math.floor(Math.random() * 1e6),
-  start,
+  level,
+  start: { bar, members },
 });
 
 /** One tuning for as long as the page is open, so changes from the sliders survive a new game. */
@@ -28,6 +32,7 @@ export const TUNING = loadTuning();
 export class GameScene extends Phaser.Scene {
   world!: World;
   seed!: number;
+  private start!: Start;
   private clock!: FixedStep;
   private controls!: PlayerControls;
   private view!: WorldView;
@@ -39,9 +44,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Runs each time the scene starts. Set everything here, because a restart reuses this object. */
-  create({ seed, start }: GameData): void {
+  create({ seed, level, start }: GameData): void {
     this.seed = seed;
-    this.world = new World(TUNING, seededRandom(seed), start);
+    this.start = start;
+    this.world = new World(TUNING, seededRandom(seed), levelOf(level), start);
     this.clock = new FixedStep();
     this.controls = new PlayerControls(this);
     this.view = new WorldView(this, this.world);
@@ -93,9 +99,23 @@ export class GameScene extends Phaser.Scene {
       // A moment to see what happened.
       this.time.delayedCall(event.type === 'won' ? 2600 : 1200, () => {
         this.audio.silence();
-        this.scene.start('End', { review: event.type === 'won' ? reviewOf(this.world) : null, fans: this.world.fans, takeover: this.world.takeover } satisfies EndData);
+        this.scene.start('End', this.result(event.type === 'won'));
       });
     }
+  }
+
+  private result(won: boolean): EndData {
+    const { world } = this;
+    const after = won ? levelAfter(world.level.id) : null;
+    return {
+      review: won ? reviewOf(world) : null,
+      fans: world.fans,
+      takeover: world.takeover,
+      level: world.level.id,
+      nextStop: after?.name ?? null,
+      // Whoever is on the stage comes along to the next one. If it went wrong, try again with the band you came with.
+      next: after ? newGame(after.id, { members: world.band.members }) : newGame(world.level.id, { members: this.start.members }),
+    };
   }
 
   private shake(strength: number, ms: number): void {

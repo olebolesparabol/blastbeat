@@ -33,6 +33,27 @@ def frames():
             yield f"fan-{look}-{move}", c.fan(look, move).im
             yield f"fan-{look}-{move}-aim", c.fan(look, move, aim=True).im
             yield f"metal-{look}-{move}", c.fan(look, move, metal=True).im
+            yield f"kitten-{look}-{move}", c.kitten(look, move).im
+            yield f"kitten-{look}-{move}-aim", c.kitten(look, move, aim=True).im
+            yield f"kitten-metal-{look}-{move}", c.kitten(look, move, metal=True).im
+    for i in range(4):
+        for charge in range(5):
+            yield f"bear-{charge}-{i}", c.bear(charge, i).im
+        yield f"bear-metal-{i}", c.bear(0, i, metal=True).im
+        yield f"crooner-0-{i}", c.crooner(i).im
+        yield f"crooner-1-{i}", c.crooner(i, singing=True).im
+        yield f"crooner-metal-{i}", c.crooner(i, metal=True).im
+        for mood in range(4):
+            yield f"bandleader-{mood}-{i}", c.bandleader(mood, i).im
+            yield f"bandleader-{mood}-{i}-mirror", c.bandleader(mood, i, "mirror").im
+            yield f"bandleader-{mood}-{i}-spray", c.bandleader(mood, i, "spray").im
+        yield f"bandleader-metal-{i}", c.bandleader(0, i, metal=True).im
+        yield f"bounce-{i}", c.big_note(i).im
+        yield f"kiss-{i}", c.kiss(i).im
+    yield "snap", c.snap().im
+    yield "toot", c.toot().im
+    yield "brass-down", c.brass().im
+    yield "brass-up", c.brass(up=True).im
     for i in range(8):
         yield f"jazz-{i}", c.jazz(i).im
         yield f"jazz-{i}-aim", c.jazz(i, aim=True).im

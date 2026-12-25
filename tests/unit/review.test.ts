@@ -7,7 +7,7 @@ import { newWorld } from '../helpers';
 describe('the review', () => {
   const after = (fans: number, change: (world: ReturnType<typeof newWorld>) => void = () => {}) => {
     const world = newWorld(FULL_BAND);
-    Object.assign(world.tuning.review, { twoStars: 100, threeStars: 200 });
+    Object.assign(world.tuning.festival, { twoStars: 100, threeStars: 200 });
     world.fans = fans;
     change(world);
     return reviewOf(world).stars;

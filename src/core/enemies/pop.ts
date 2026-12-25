@@ -1,6 +1,6 @@
 import { stepInBar, stepSeconds } from '../Beat';
 import { between } from '../random';
-import type { Wave } from '../../song/structure';
+import type { Wave } from '../../levels/Level';
 import type { PopFan } from '../types';
 import type { World } from '../World';
 import { FIELD } from '../../tuning';
@@ -62,7 +62,7 @@ export function onPopStep(world: World, fan: PopFan, step: number): void {
   const hyped = isHyped(world);
   if (step % (hyped ? 2 : 4) === 0) {
     const { x, y } = DANCE[fan.move % DANCE.length];
-    fan.moveSeconds = stepSeconds(world.tuning.music.beatsPerMinute) * 2;
+    fan.moveSeconds = stepSeconds(world.numbers.beatsPerMinute) * 2;
     fan.vx = (x * moveDistance) / fan.moveSeconds;
     fan.vy = (y * moveDistance) / fan.moveSeconds;
     fan.move += 1;

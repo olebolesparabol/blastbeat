@@ -1,9 +1,9 @@
 /**
- * Everything behind the game, drawn on the graphics card once for every pixel in every frame: the festival, the
- * blizzard, and the ragged line between them. Between two shades it mixes them in a fixed pattern, as old
+ * Everything behind the game, drawn on the graphics card once for every pixel in every frame: the place where the level
+ * is, the blizzard, and the ragged line between them. Between two shades it mixes them in a fixed pattern, as old
  * consoles did (dithering).
  *
- * The strips of forest, fairground and crowd lie below each other in one picture. See backdrop() in tools/art/scenery.py.
+ * The strips of forest, fairground, crowd and club lie below each other in one picture. See backdrop() in tools/art/scenery.py.
  */
 export const BACKDROP = `
 #pragma phaserTemplate(shaderName)
@@ -19,10 +19,11 @@ uniform float uScroll;
 uniform float uTime;
 uniform float uPulse;
 uniform float uFront;
+uniform float uPlace; // 0 is the festival, and 1 is the jazz club.
 varying vec2 outTexCoord;
 
 const vec2 SIZE = vec2(480.0, 270.0);
-const float SHEET = 572.0;
+const float SHEET = 986.0;
 const vec2 MOON = vec2(330.0, 70.0);
 
 float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
@@ -113,6 +114,39 @@ vec3 festival(vec2 pixel, float dither) {
   return star ? color + 0.3 : color;
 }
 
+// Two layers of smoke that drift past each other.
+float smoke(vec2 pixel) {
+  vec2 p = pixel * vec2(0.013, 0.028) + vec2(uTime * 0.05 + uScroll * 0.1, 0.0);
+  float a = sin(p.x * 2.1 + sin(p.y * 2.7 + uTime * 0.21) * 1.7) + sin(p.y * 3.3 - p.x * 1.3 + uTime * 0.17);
+  float b = sin(p.x * 4.7 - uTime * 0.13 + sin(p.y * 5.1) * 1.2) * 0.6;
+  return (a + b) / 2.6;
+}
+
+vec3 club(vec2 pixel, float dither) {
+  // They sit through anything, but their ears follow the beat.
+  vec4 s = strip(pixel + vec2(0.0, floor(uPulse * 1.6)), 902.0, 84.0, 60.0);
+  if (s.a > 0.5) return s.rgb;
+  s = strip(pixel, 842.0, 60.0, 32.0);
+  if (s.a > 0.5) return s.rgb * 0.9;
+  vec3 color = strip(pixel, 572.0, 270.0, 12.0).rgb * 0.74;
+  // Light falls from the lamps, and the smoke is what makes it visible.
+  float x = mod(pixel.x + floor(uScroll * 12.0), SIZE.x);
+  float haze = smoke(pixel);
+  for (int i = 0; i < 4; i++) {
+    float lamp = i == 0 ? 222.0 : i == 1 ? 300.0 : i == 2 ? 392.0 : 462.0;
+    float across = abs(x - lamp);
+    across = min(across, SIZE.x - across);
+    float down = pixel.y - 41.0;
+    if (down < 0.0) continue;
+    float light = (1.0 - across / (9.0 + down * 0.42)) * (1.0 - down / 240.0);
+    if (light + haze * 0.18 + dither * 0.3 > 0.3) color += vec3(0.1, 0.066, 0.05) * (0.8 + uPulse * 0.25);
+  }
+  float level = haze + dither * 1.1;
+  if (level > 0.75) color = mix(color, vec3(0.42, 0.52, 0.62), 0.13);
+  else if (level > 0.25) color = mix(color, vec3(0.42, 0.52, 0.62), 0.06);
+  return color;
+}
+
 void main() {
   vec2 pixel = floor(vec2(outTexCoord.x, 1.0 - outTexCoord.y) * SIZE);
   float dither = bayer4(pixel) - 0.5;
@@ -128,7 +162,7 @@ void main() {
     float powder = 1.0 - abs(ahead) / 30.0; // Snow whirled up along the edge.
     if (powder > 0.0 && powder * 0.75 + dither > 0.62) color = vec3(0.62, 0.65, 0.71);
   } else {
-    color = festival(pixel, dither);
+    color = uPlace > 0.5 ? club(pixel, dither) : festival(pixel, dither);
   }
   gl_FragColor = vec4(color, 1.0);
 }

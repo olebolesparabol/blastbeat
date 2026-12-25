@@ -1,8 +1,10 @@
+import { pulseOf } from '../../song/Song';
+import { stepInBar } from '../Beat';
 import type { World } from '../World';
 
-/** The blastbeat: one bullet on every sixteenth note, so you see what you hear. */
+/** One bullet for each kick of the double pedal, so you see what you hear. */
 export function playDrums(world: World, step: number): void {
-  if (!world.band.canPlay('drums')) return;
+  if (!world.band.canPlay('drums') || !pulseOf(world.level.song).includes(stepInBar(step))) return;
   const { damage, speed } = world.tuning.drums;
   world.shoot({
     kind: 'bullet',

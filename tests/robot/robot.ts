@@ -1,9 +1,11 @@
 import { STEP_SECONDS } from '../../src/core/FixedStep';
 import { between, seededRandom, type Random } from '../../src/core/random';
-import type { Member, PlayerInput } from '../../src/core/types';
+import type { PlayerInput } from '../../src/core/types';
 import { gapToStage } from '../../src/core/stageShape';
 import { reviewOf } from '../../src/core/review';
-import { World } from '../../src/core/World';
+import { World, type Start } from '../../src/core/World';
+import { festival } from '../../src/levels/festival';
+import type { Level } from '../../src/levels/Level';
 import { FIELD, type Tuning } from '../../src/tuning';
 
 /**
@@ -87,8 +89,8 @@ export interface Result {
   takeover: number;
 }
 
-export function play(tuning: Tuning, skill: Skill, seed: number, start?: { bar: number; members: readonly Member[] }): Result {
-  const world = new World(tuning, seededRandom(seed), start);
+export function play(tuning: Tuning, skill: Skill, seed: number, level: Level = festival, start?: Start): Result {
+  const world = new World(tuning, seededRandom(seed), level, start);
   const random = seededRandom(seed + 5000);
   const memory: Seen[] = [];
   const delay = Math.round(skill.reaction / STEP_SECONDS / DECIDE_EVERY);
@@ -111,7 +113,7 @@ export function play(tuning: Tuning, skill: Skill, seed: number, start?: { bar: 
     }
     for (const event of world.step(STEP_SECONDS, input)) {
       if (event.type === 'section') section = event.name;
-      if (event.type === 'section' && event.name === 'The DJ') bossAt = steps;
+      if (event.type === 'section' && level.sections.at(-1)!.name === event.name) bossAt = steps;
       if (event.type === 'fellOff' || event.type === 'encore' || event.type === 'gameOver') hits[section] = (hits[section] ?? 0) + 1;
       if (event.type === 'joined' && event.member === 'keys') hadKeys = true;
     }

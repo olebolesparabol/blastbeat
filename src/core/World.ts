@@ -1,4 +1,4 @@
-import { SECTIONS, sectionAt, SECTION_STARTS } from '../song/structure';
+import { foundBefore, guestsBefore, sectionAt, type Level } from '../levels/Level';
 import { FIELD, type Tuning } from '../tuning';
 import { Band } from './Band';
 import { barOf, Beat, stepInBar } from './Beat';
@@ -7,7 +7,7 @@ import { isBoss, moodOf } from './enemies/boss';
 import { Pickups } from './Pickups';
 import type { Random } from './random';
 import { bodyOf, SEATS, touchesBody, touchesDeck } from './stageShape';
-import type { Enemy, GameEvent, Hazard, Member, PlayerInput, Shot, Thing } from './types';
+import type { Charm, Enemy, GameEvent, Hazard, Member, PlayerInput, Shot, Thing } from './types';
 import { GRAVITY, playBass } from './weapons/bass';
 import { playDrums } from './weapons/drums';
 import { playKeys } from './weapons/keys';
@@ -23,7 +23,12 @@ export interface Start {
   members: readonly Member[];
 }
 
-const TOO_BIG: readonly Hazard['kind'][] = ['star', 'wave'];
+const TOO_BIG: readonly Hazard['kind'][] = ['star', 'wave', 'bounce'];
+/** The small shots from the crowd. */
+const CROWD_SHOTS: readonly Hazard['kind'][] = ['plink', 'snap', 'blueNote'];
+const FLOOR = FIELD.height - 24;
+
+const isCharm = (hazard: Hazard): hazard is Hazard & Charm => hazard.kind === 'page' || hazard.kind === 'kiss';
 
 /** How far the blizzard is pushed back when the boss arrives. */
 const PUSHED_BACK = 0.45;
@@ -53,9 +58,11 @@ export class World {
   hazards: Hazard[] = [];
   /** How many the band has won over, out of all that come before the boss. The critic counts too. */
   convinced: number;
-  readonly expected = guestsBefore(Infinity);
+  readonly expected: number;
   /** True if the band is playing right now. The music uses it. */
   playing = false;
+  /** True in the guitar solos of the song. */
+  soloing = false;
 
   private readonly met = new Set<Enemy['kind']>();
   private events: GameEvent[] = [];
@@ -64,13 +71,15 @@ export class World {
   constructor(
     readonly tuning: Tuning,
     readonly random: Random,
-    start: Start = { bar: 0, members: ['drums'] },
+    readonly level: Level,
+    start: Start = { bar: 0, members: level.band },
   ) {
     this.encores = tuning.band.encores;
     this.band = new Band(start.members);
-    this.beat = new Beat(start.bar);
-    this.convinced = guestsBefore(start.bar); // Those we jumped over count as won.
-    this.pickups = new Pickups(SECTIONS.filter((_, i) => SECTION_STARTS[i] < start.bar).flatMap((s) => s.unlocks ?? []));
+    this.beat = new Beat(start.bar, level.song.swing);
+    this.expected = guestsBefore(level, Infinity);
+    this.convinced = guestsBefore(level, start.bar); // Those we jumped over count as won.
+    this.pickups = new Pickups(foundBefore(level, start.bar));
   }
 
   /** Move the world forward by `dt` seconds, and report what happened. */
@@ -81,7 +90,7 @@ export class World {
     this.stage.safeSeconds = Math.max(0, this.stage.safeSeconds - dt);
     this.moveStage(dt, input);
     this.band.update(dt);
-    for (const step of this.beat.advance(dt, this.tuning.music.beatsPerMinute)) this.onStep(step, input.play);
+    for (const step of this.beat.advance(dt, this.numbers.beatsPerMinute)) this.onStep(step, input.play);
     this.lead.update(this, dt);
     this.vocals.update(this, dt, input.scream);
     this.pickups.update(this, dt);
@@ -110,9 +119,10 @@ export class World {
   }
 
   private onBar(bar: number): void {
-    const { section, barInSection, round } = sectionAt(bar);
+    const { section, barInSection, round } = sectionAt(this.level, bar);
+    this.soloing = section.solo ?? false;
     if (barInSection === 0 && round === 0) {
-      this.emit({ type: 'section', name: section.name });
+      this.emit({ type: 'section', name: section.name, tip: section.tip ?? '' });
       if (section.boss) addBoss[section.boss](this);
     }
     for (const wave of section.waves) {
@@ -139,15 +149,15 @@ export class World {
       if (shot.kind === 'homing') this.steer(shot, dt);
       shot.x += shot.vx * dt;
       shot.y += shot.vy * dt;
-      const page = this.hazards.find((hazard) => hazard.kind === 'page' && touches(shot, hazard));
+      const charm = this.hazards.find((hazard) => isCharm(hazard) && touches(shot, hazard));
       const enemy = this.enemies.find((candidate) => touches(shot, candidate));
-      if (!page && !enemy) continue;
+      if (!charm && !enemy) continue;
       if (shot.kind === 'grenade') {
         this.explode(shot);
         continue;
       }
       this.shots = this.shots.filter((other) => other !== shot);
-      if (page) this.damageHazard(page, shot.damage);
+      if (charm) this.damageHazard(charm, shot.damage);
       else this.damageEnemy(enemy!, shot.damage);
     }
     this.shots = this.shots.filter(({ x, y }) => x < FIELD.width + 20 && x > -20 && y > -120 && y < FIELD.height + 60);
@@ -174,7 +184,7 @@ export class World {
   }
 
   private moveEnemies(dt: number): void {
-    for (const enemy of this.enemies) moveEnemy(enemy, dt);
+    for (const enemy of this.enemies) moveEnemy(this, enemy, dt);
     this.enemies = this.enemies.filter(({ x }) => x > -60);
     for (const enemy of this.enemies) {
       const member = this.touchedMember(enemy);
@@ -184,11 +194,14 @@ export class World {
 
   private moveHazards(dt: number): void {
     for (const hazard of this.hazards) {
-      if (hazard.kind === 'page') {
+      if (hazard.kind === 'bounce') {
+        hazard.vy = hazard.y >= FLOOR && hazard.vy > 0 ? -hazard.hop : hazard.vy + hazard.gravity * dt;
+      }
+      if (isCharm(hazard)) {
         const turn = Math.min(1, dt * 1.5);
         const angle = Math.atan2(this.stage.y - hazard.y, this.stage.x - hazard.x);
-        hazard.vx += (Math.cos(angle) * this.tuning.reviewer.pageSpeed - hazard.vx) * turn;
-        hazard.vy += (Math.sin(angle) * this.tuning.reviewer.pageSpeed - hazard.vy) * turn;
+        hazard.vx += (Math.cos(angle) * hazard.speed - hazard.vx) * turn;
+        hazard.vy += (Math.sin(angle) * hazard.speed - hazard.vy) * turn;
       }
       hazard.x += hazard.vx * dt;
       hazard.y += hazard.vy * dt;
@@ -206,7 +219,7 @@ export class World {
         this.emit({ type: 'blocked', x: hazard.x, y: hazard.y });
         continue;
       }
-      if (hazard.kind === 'page') this.mute(member);
+      if (isCharm(hazard)) this.mute(member, hazard.kind);
       else this.hitMember(member);
       return;
     }
@@ -218,9 +231,9 @@ export class World {
     return touched.sort((a, b) => Math.abs(SEATS[a] + this.stage.x - thing.x) - Math.abs(SEATS[b] + this.stage.x - thing.x))[0] ?? null;
   }
 
-  private mute(member: Member): void {
+  private mute(member: Member, by: Charm['kind']): void {
     this.band.muted[member] = this.tuning.band.muteSeconds;
-    this.emit({ type: 'muted', member });
+    this.emit({ type: 'muted', member, by });
   }
 
   /**
@@ -262,6 +275,11 @@ export class World {
 
   // What the weapons and enemies use.
 
+  /** The level's own numbers: tempo, power, and what it takes to get stars. */
+  get numbers(): Tuning[Level['id']] {
+    return this.tuning[this.level.id];
+  }
+
   emit(event: GameEvent): void {
     this.events.push(event);
   }
@@ -272,7 +290,7 @@ export class World {
   }
 
   shoot(shot: WithoutId<Shot>): void {
-    this.shots.push({ ...shot, id: this.nextId() } as Shot);
+    this.shots.push({ ...shot, damage: shot.damage * this.numbers.power, id: this.nextId() } as Shot);
   }
 
   addEnemy(enemy: WithoutId<Enemy>): void {
@@ -283,7 +301,7 @@ export class World {
   }
 
   addHazard(hazard: WithoutId<Hazard>): void {
-    const isCrowd = ({ kind }: { kind: Hazard['kind'] }) => kind === 'plink' || kind === 'blueNote';
+    const isCrowd = ({ kind }: { kind: Hazard['kind'] }) => CROWD_SHOTS.includes(kind);
     // However many enemies there are, the screen never fills up with more than the eye can follow.
     if (isCrowd(hazard) && this.hazards.filter(isCrowd).length >= this.tuning.crowd.maxShots) return;
     this.hazards.push({ ...hazard, id: this.nextId() } as Hazard);
@@ -294,7 +312,7 @@ export class World {
   damageEnemy(enemy: Enemy, damage: number): void {
     if (enemy.health <= 0 || enemy.x > FIELD.width + 10) return;
     const moodBefore = isBoss(enemy) ? moodOf(enemy) : 0;
-    enemy.health -= damage;
+    enemy.health -= enemy.kind === 'bandleader' && enemy.mirror ? damage * 2 : damage;
     this.emit({ type: 'enemyHit', kind: enemy.kind });
     if (enemy.health > 0) {
       if (isBoss(enemy) && moodOf(enemy) > moodBefore) this.emit({ type: 'swayed', kind: enemy.kind, mood: moodOf(enemy) });
@@ -311,24 +329,18 @@ export class World {
 
   private convert(enemy: Enemy): void {
     this.enemies = this.enemies.filter((other) => other !== enemy);
-    if (!('returning' in enemy && enemy.returning)) {
+    if (!enemy.returning) {
       this.fans += this.tuning[enemy.kind].fans * this.band.members.length;
       this.convinced += 1;
     }
     this.emit({ type: 'converted', enemy: { ...enemy } });
+    if (enemy.kind === 'crooner' && this.band.unmute()) this.emit({ type: 'sober' });
   }
 
-  /** Only a bad review can be shot down. */
+  /** Only reviews and kisses can be shot down. */
   damageHazard(hazard: Hazard, damage: number): void {
-    if (hazard.kind !== 'page') return;
+    if (!isCharm(hazard)) return;
     hazard.health -= damage;
     if (hazard.health <= 0) this.hazards = this.hazards.filter((other) => other !== hazard);
   }
-}
-
-/** How many come before a bar, not counting the boss and those he brings along. */
-function guestsBefore(bar: number): number {
-  return SECTIONS.flatMap(({ waves, boss }, i) => (boss ? [] : waves.map((wave) => ({ ...wave, bar: wave.bar + SECTION_STARTS[i] }))))
-    .filter((wave) => wave.bar < bar)
-    .reduce((sum, { count }) => sum + count, 0);
 }

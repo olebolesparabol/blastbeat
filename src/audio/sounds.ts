@@ -4,8 +4,15 @@
  */
 type Samples = Float32Array<ArrayBuffer>;
 
-const make = (rate: number, seconds: number, sample: (time: number, index: number) => number): Samples =>
-  Float32Array.from({ length: Math.floor(rate * seconds) }, (_, i) => sample(i / rate, i));
+function make(rate: number, seconds: number, sample: (time: number, index: number) => number): Samples {
+  const samples: Samples = new Float32Array(Math.floor(rate * seconds));
+  for (let i = 0; i < samples.length; i++) samples[i] = sample(i / rate, i);
+  return samples;
+}
+
+const SINE = Float32Array.from({ length: 8192 }, (_, i) => Math.sin((i / 8192) * 2 * Math.PI));
+/** A sine from a table, because some of these sounds need millions of them. 1 is a full turn. */
+const sine = (turns: number): number => SINE[((turns - Math.floor(turns)) * 8192) | 0];
 
 const noise = (): number => Math.random() * 2 - 1;
 /** Rounds off peaks like an overloaded amplifier, which makes a sound feel louder than it is. */
@@ -49,10 +56,10 @@ export function pluck(rate: number, midi: number, seconds: number, muted: boolea
   return samples;
 }
 
-/** Root, fifth and octave, which is all a metal chord needs. Any more turns to mud once it is distorted. */
-export function powerChord(rate: number, midi: number, muted: boolean): Samples {
+/** Root, fifth and octave (or a tritone instead of the fifth, when it has to sound evil), which is all a metal chord needs. Any more turns to mud once it is distorted. */
+export function powerChord(rate: number, midi: number, muted: boolean, fifth: number): Samples {
   const seconds = muted ? 0.4 : 2.8;
-  const strings = [0, 7, 12].map((interval) => pluck(rate, midi + interval, seconds, muted));
+  const strings = [0, fifth, 12].map((interval) => pluck(rate, midi + interval, seconds, muted));
   return strings[0].map((sample, i) => (sample + strings[1][i] * 0.8 + strings[2][i] * 0.55) * 0.5);
 }
 
@@ -92,6 +99,14 @@ export const DRUMS = {
       return (metal(noise()) + ring) * (Math.exp(-t * 3) * 0.6 + Math.exp(-t * 28) * 0.5);
     });
   },
+  /** A cymbal that somebody has sat on. */
+  china: (rate: number) => {
+    const metal = hiss();
+    return make(rate, 1.1, (t) => {
+      const ring = [487, 911, 1373, 2089, 3301].reduce((sum, f, i) => sum + Math.sin(2 * Math.PI * f * t + i), 0) * 0.09;
+      return drive((metal(noise()) + ring) * (Math.exp(-t * 5) * 0.8 + Math.exp(-t * 40) * 0.6), 1.4);
+    });
+  },
   sticks: (rate: number) =>
     make(rate, 0.06, (t) => (Math.sin(2 * Math.PI * 2350 * t) + 0.5 * Math.sin(2 * Math.PI * 3720 * t)) * Math.exp(-t * 110) * 0.7),
 };
@@ -114,7 +129,7 @@ export function bell(rate: number, midi: number): Samples {
   const base = pitch(midi);
   const partials = [[1, 1, 3.5], [2, 0.6, 5], [3, 0.35, 7], [4.2, 0.25, 11], [6.8, 0.12, 18]];
   return make(rate, 1.1, (t) => {
-    const ring = partials.reduce((sum, [ratio, level, decay]) => sum + level * Math.sin(2 * Math.PI * base * ratio * t) * Math.exp(-t * decay), 0);
+    const ring = partials.reduce((sum, [ratio, level, decay]) => sum + level * sine(base * ratio * t) * Math.exp(-t * decay), 0);
     return ring * 0.45 * Math.min(1, t * 900);
   });
 }
@@ -164,3 +179,75 @@ export const synthPluck = (rate: number, midi: number): Samples => {
     return smooth * Math.exp(-t * 11) * 0.5;
   });
 };
+
+export const CLUB_DRUMS = {
+  /** A wooden tip on a big, thin cymbal: a clear "ding" with a long shimmer behind it. */
+  ride: (rate: number) => {
+    const metal = hiss();
+    const thin = hiss();
+    return make(rate, 0.9, (t) => {
+      const ding = [2873, 4127, 5381, 6709].reduce((sum, f) => sum + Math.sin(2 * Math.PI * f * t), 0) * 0.12 * Math.exp(-t * 9);
+      return ding + thin(metal(noise())) * (Math.exp(-t * 5) * 0.35 + Math.exp(-t * 90) * 0.6);
+    });
+  },
+  pedalHat: (rate: number) => {
+    const metal = hiss();
+    return make(rate, 0.09, (t) => metal(noise()) * Math.exp(-t * 48) * 0.8);
+  },
+};
+
+/** A double bass: a thick, soft string, with the thump of a finger on wood. */
+export function upright(rate: number, midi: number): Samples {
+  const string = pluck(rate, midi, 1, false);
+  let soft = 0;
+  let round = 0;
+  return string.map((sample, i) => {
+    const t = i / rate;
+    soft += (sample - soft) * 0.16;
+    round += (soft - round) * 0.3;
+    const thump = Math.sin(2 * Math.PI * pitch(midi) * t) * Math.exp(-t * 3.2) * 0.55;
+    return drive((round * 1.7 + thump) * Math.exp(-t * 1.6), 1.3);
+  });
+}
+
+/** A piano: every overtone is a little too high, and the high ones die first. */
+export function piano(rate: number, midi: number): Samples {
+  const base = pitch(midi);
+  const partials = [1, 0.55, 0.32, 0.2, 0.12, 0.07].map((level, i) => {
+    const n = i + 1;
+    return { level, turns: base * n * Math.sqrt(1 + 0.0004 * n * n), decay: 2 + n * 1.5 };
+  });
+  return make(rate, 1.2, (t) => {
+    const strings = partials.reduce((sum, { level, turns, decay }) => sum + level * sine(turns * t) * Math.exp(-t * decay), 0);
+    return (strings + noise() * Math.exp(-t * 220) * 0.25) * 0.4 * Math.min(1, t * 700);
+  });
+}
+
+/** A trumpet with a mute in it: thin, nasal, and a little bit late with the vibrato. */
+export function trumpet(rate: number, midi: number): Samples {
+  const base = pitch(midi);
+  const overtones = Array.from({ length: 10 }, (_, i) => {
+    const n = i + 1;
+    // The mute lets one band through, and holds the rest back.
+    return { n, level: Math.exp(-(((base * n - 1900) / 1100) ** 2)) + 0.16 / n };
+  });
+  let phase = 0;
+  return make(rate, 1.5, (t) => {
+    const vibrato = Math.sin(2 * Math.PI * 5.4 * t) * 0.007 * Math.min(1, Math.max(0, t - 0.18) * 5);
+    phase += (base * (1 + vibrato - 0.03 * Math.exp(-t * 45))) / rate;
+    const lips = overtones.reduce((sum, { n, level }) => sum + level * sine(n * phase), 0);
+    return drive(lips * 0.4, 1.2) * Math.min(1, t * 45) * (0.75 + 0.25 * Math.exp(-t * 7));
+  });
+}
+
+/** An electric organ: a handful of pure tones, through a loudspeaker that spins and a small amplifier that suffers. */
+export function organ(rate: number, midi: number): Samples {
+  const base = pitch(midi);
+  const drawbars = [[0.5, 0.7], [1, 1], [1.5, 0.55], [2, 0.6], [3, 0.35], [4, 0.3], [6, 0.12]];
+  return make(rate, 1.75, (t) => {
+    const spin = sine(6.3 * t);
+    const tones = drawbars.reduce((sum, [ratio, level]) => sum + level * sine((base * t + spin * 0.035) * ratio), 0);
+    const click = t < 0.03 ? noise() * Math.exp(-t * 300) * 0.4 : 0;
+    return drive((tones * 0.42 + click) * (1 + spin * 0.16), 1.5) * 0.5 * Math.min(1, t * 400);
+  });
+}

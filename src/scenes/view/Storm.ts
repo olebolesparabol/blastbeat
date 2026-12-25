@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { seededRandom } from '../../core/random';
+import type { LevelId } from '../../levels/Level';
 import { THEME } from '../theme';
 import { BACKDROP } from './backdrop.frag';
 import { SCREEN } from './screen';
@@ -12,7 +13,7 @@ const FLAKES = Array.from({ length: 90 }, (_, i) => {
 /** Muted, so that nobody takes the confetti for a shot. */
 const CONFETTI = [0x8a4a86, 0x3f7f98, 0x6d58a0, 0x8f7a4a];
 
-/** The place where it all happens: their festival, and the blizzard that rolls in over it from the left. */
+/** The place where it all happens: their festival or their club, and the blizzard that rolls in over it from the left. */
 export class Storm {
   private turn = 0;
   private flash = 0;
@@ -23,7 +24,11 @@ export class Storm {
   private covered: number;
   private readonly snow: Phaser.GameObjects.Graphics;
 
-  constructor(scene: Phaser.Scene, takeover = 1) {
+  constructor(
+    scene: Phaser.Scene,
+    private readonly place: LevelId,
+    takeover = 1,
+  ) {
     this.covered = takeover;
     const { width, height } = SCREEN;
     if (scene.renderer.type === Phaser.WEBGL) {
@@ -39,6 +44,7 @@ export class Storm {
             setUniform('uTime', this.seconds);
             setUniform('uPulse', this.pulse);
             setUniform('uFront', this.front);
+            setUniform('uPlace', this.place === 'jazzClub' ? 1 : 0);
           },
         },
         width / 2,
@@ -87,7 +93,7 @@ export class Storm {
         this.snow.fillStyle(flake.near ? 0xaab0bc : 0x5c6274);
         for (let k = 0; k < (flake.near ? 6 : 3); k++) this.snow.fillRect(x + k, Math.round(y - k * 0.35), 1, 1);
       }
-      if (i % 2 === 1) return;
+      if (i % 2 === 1 || this.place === 'jazzClub') return; // Nobody throws confetti in a jazz club.
       const driftX = Math.round((((flake.x - this.scroll * 26 + Math.sin(this.seconds * 2 + i) * 5) % width) + width) % width);
       if (driftX < this.front) return;
       const flat = Math.floor(this.seconds * 5 + i) % 2 === 0; // It turns as it falls.

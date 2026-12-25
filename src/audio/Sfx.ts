@@ -28,6 +28,34 @@ const SOUNDS = {
     { wave: 'square', from: 740, to: 185, seconds: 0.2, volume: 0.05, after: 0.12 },
   ],
   glowStick: [{ wave: 'triangle', from: 1480, to: 740, seconds: 0.1, volume: 0.08 }],
+  // Two dry fingers.
+  snap: [
+    { wave: 'square', from: 2600, to: 1500, seconds: 0.025, volume: 0.05 },
+    { wave: 'triangle', from: 1250, to: 900, seconds: 0.05, volume: 0.09 },
+  ],
+  // The thickest string in the room.
+  bounce: [
+    { wave: 'triangle', from: 98, to: 55, seconds: 0.5, volume: 0.4 },
+    { wave: 'sawtooth', from: 147, to: 73, seconds: 0.12, volume: 0.06 },
+  ],
+  kiss: [
+    { wave: 'sine', from: 500, to: 1500, seconds: 0.09, volume: 0.09 },
+    { wave: 'triangle', from: 880, to: 1175, seconds: 0.3, volume: 0.07, after: 0.1 },
+  ],
+  brass: [
+    { wave: 'sawtooth', from: 440, to: 466, seconds: 0.13, volume: 0.05 },
+    { wave: 'sawtooth', from: 587, to: 622, seconds: 0.13, volume: 0.05 },
+    { wave: 'sawtooth', from: 698, to: 740, seconds: 0.13, volume: 0.04 },
+  ],
+  // Rat-a-tat.
+  toot: [
+    { wave: 'square', from: 330, to: 294, seconds: 0.05, volume: 0.05 },
+    { wave: 'sawtooth', from: 494, to: 440, seconds: 0.07, volume: 0.05, after: 0.04 },
+  ],
+  sober: [
+    { wave: 'triangle', from: 294, to: 587, seconds: 0.2, volume: 0.16 },
+    { wave: 'triangle', from: 370, to: 740, seconds: 0.25, volume: 0.14, after: 0.1 },
+  ],
   // A saxophone that means it. The two notes don't get along.
   blueNote: [
     { wave: 'sawtooth', from: 392, to: 415, seconds: 0.14, volume: 0.05 },

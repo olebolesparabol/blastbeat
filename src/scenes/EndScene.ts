@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { Review } from '../core/review';
-import { newGame } from './GameScene';
+import type { LevelId } from '../levels/Level';
+import type { GameData } from './GameScene';
 import { addLine, onContinue, THEME } from './theme';
 import { SCREEN } from './view/screen';
 import { Storm } from './view/Storm';
@@ -10,6 +11,11 @@ export interface EndData {
   review: Review | null;
   fans: number;
   takeover: number;
+  level: LevelId;
+  /** The name of the next level, or null if there isn't one. */
+  nextStop: string | null;
+  /** What happens when you press Space. */
+  next: GameData;
 }
 
 export class EndScene extends Phaser.Scene {
@@ -25,13 +31,13 @@ export class EndScene extends Phaser.Scene {
   create(data: EndData): void {
     this.result = data;
     this.seconds = 0;
-    this.storm = new Storm(this, data.takeover);
+    this.storm = new Storm(this, data.level, data.takeover);
     if (data.review) this.showReview(data.review);
     else this.showDefeat();
     // Whoever dies holding the button shouldn't skip this by accident.
     this.time.delayedCall(700, () => {
-      addLine(this, 254, 'Click or press Space to play again');
-      onContinue(this, () => this.scene.start('Game', newGame()));
+      addLine(this, 254, `Click or press Space to ${data.nextStop ? 'go on tour' : 'play again'}`);
+      onContinue(this, () => this.scene.start('Game', data.next));
     });
   }
 
@@ -62,7 +68,8 @@ export class EndScene extends Phaser.Scene {
     addLine(this, 174, quote, { title: true });
     addLine(this, 200, `${this.result.fans} new metal fans`, { color: THEME.goldText });
     addLine(this, 214, next);
-    addLine(this, 232, 'Next stop: the jazz club. Coming soon', { color: THEME.muted });
+    const { nextStop } = this.result;
+    addLine(this, 232, `Next stop: ${nextStop ? nextStop.replace('The', 'the') : 'the car park. Coming soon'}`, { color: THEME.muted });
   }
 
   private showDefeat(): void {

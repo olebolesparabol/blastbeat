@@ -7,7 +7,7 @@ const FUSE_STEPS = 8;
 export function playBass(world: World, step: number): void {
   if (step % 8 !== 0 || !world.band.canPlay('bass')) return;
   const { damage, speed } = world.tuning.bass;
-  const seconds = FUSE_STEPS * stepSeconds(world.tuning.music.beatsPerMinute);
+  const seconds = FUSE_STEPS * stepSeconds(world.numbers.beatsPerMinute);
   world.shoot({
     kind: 'grenade',
     x: world.stage.x - 50,

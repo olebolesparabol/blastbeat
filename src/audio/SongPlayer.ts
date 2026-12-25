@@ -1,7 +1,8 @@
-import { stepSeconds } from '../core/Beat';
+import { startOf, stepSeconds } from '../core/Beat';
 import type { World } from '../core/World';
-import { notesAt } from '../song/riffs';
-import { SECTION_STARTS, SECTIONS } from '../song/structure';
+import { LEVELS } from '../levels';
+import { startsOf } from '../levels/Level';
+import { notesAt } from '../song/Song';
 import type { Member } from '../core/types';
 import { BandMixer } from './BandMixer';
 
@@ -24,33 +25,39 @@ export class SongPlayer {
     output: AudioNode,
   ) {
     this.mixer = new BandMixer(context, output);
-    const steps = (SECTION_STARTS.at(-1)! + SECTIONS.at(-1)!.bars) * 16;
-    this.mixer.warmUp(Array.from({ length: steps }, (_, step) => notesAt(step)).flat());
+    for (const level of LEVELS) {
+      const steps = (startsOf(level).at(-1)! + level.sections.at(-1)!.bars) * 16;
+      this.mixer.warmUp(Array.from({ length: steps }, (_, step) => notesAt(level, step)).flat());
+    }
   }
 
   /** Call once per frame. */
   follow(world: World): void {
     if (this.context.state !== 'running') return;
     const now = this.context.currentTime;
-    const step = stepSeconds(world.tuning.music.beatsPerMinute);
-    const start = now - world.beat.position * step;
+    const { level, beat } = world;
+    const { swing } = level.song;
+    const step = stepSeconds(world.numbers.beatsPerMinute);
+    const start = now - beat.position * step;
     const drift = start - this.songStart;
     // Small differences are only uneven frames, so smooth them out. A big one is a pause or a new tempo.
     if (this.nextStep === null || Math.abs(drift) > 0.06) {
       this.songStart = start;
-      this.nextStep = Math.max(this.nextStep ?? -Infinity, Math.ceil(world.beat.position));
+      this.nextStep = Math.max(this.nextStep ?? -Infinity, Math.floor(beat.position));
+      while (startOf(this.nextStep, swing) < beat.position) this.nextStep += 1;
     } else {
       this.songStart += drift * 0.04;
     }
 
-    while (this.songStart + this.nextStep * step < now + LOOK_AHEAD) {
-      const time = Math.max(now, this.songStart + this.nextStep * step);
-      for (const note of notesAt(this.nextStep)) this.mixer.play(note, time, note.steps * step);
+    const timeOf = (songStep: number) => this.songStart + startOf(songStep, swing) * step;
+    while (timeOf(this.nextStep) < now + LOOK_AHEAD) {
+      const time = Math.max(now, timeOf(this.nextStep));
+      for (const note of notesAt(level, this.nextStep)) this.mixer.play(note, time, timeOf(this.nextStep + note.steps) - timeOf(this.nextStep));
       this.nextStep += 1;
     }
 
     // The boss turns his own music up again when he arrives.
-    this.mixer.setFestival(1 - world.takeover);
+    this.mixer.setTheirs(1 - world.takeover);
     this.mixer.setFast(world.playing);
     for (const member of MEMBERS) {
       const presence = !world.band.has(member) ? 'gone' : world.band.muted[member] ? 'muffled' : 'playing';
@@ -65,6 +72,6 @@ export class SongPlayer {
 
   silence(): void {
     for (const member of MEMBERS) this.mixer.setPresence(member, 'gone');
-    this.mixer.setFestival(0);
+    this.mixer.setTheirs(0);
   }
 }

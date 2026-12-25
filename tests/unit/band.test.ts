@@ -1,4 +1,5 @@
-import { sectionAt } from '../../src/song/structure';
+import { festival } from '../../src/levels/festival';
+import { sectionAt } from '../../src/levels/Level';
 import { describe, expect, it } from 'vitest';
 import { hitWith, newWorld, run, STEP, input, types } from '../helpers';
 
@@ -71,7 +72,7 @@ describe('the band', () => {
 
   it('is silenced by a bad review, but loses nobody', () => {
     const world = newWorld(['drums', 'bass']);
-    expect(hitWith(world, 'page', 'bass')).toContainEqual({ type: 'muted', member: 'bass' });
+    expect(hitWith(world, 'page', 'bass')).toContainEqual({ type: 'muted', member: 'bass', by: 'page' });
     expect(world.band.members).toHaveLength(2);
     expect(world.band.canPlay('bass')).toBe(false);
     world.band.update(world.tuning.band.muteSeconds + 0.1);
@@ -86,7 +87,7 @@ describe('the band', () => {
   it('meets the bass player first, and then the rhythm guitarist', () => {
     const offered = (bar: number, members: Parameters<typeof newWorld>[0]) => {
       const world = newWorld(members);
-      world.pickups.onBar(world, sectionAt(bar).section, 0);
+      world.pickups.onBar(world, sectionAt(festival, bar).section, 0);
       return world.pickups.list.map(({ member }) => member);
     };
     expect(offered(0, ['drums'])).toEqual(['bass']);
@@ -96,7 +97,7 @@ describe('the band', () => {
   it('only gets a keyboard player when it is complete', () => {
     const offered = (members: Parameters<typeof newWorld>[0]) => {
       const world = newWorld(members);
-      world.pickups.onBar(world, { name: '', part: 'chorus', bars: 8, unlocks: ['keys'], waves: [] }, 0);
+      world.pickups.onBar(world, { name: '', part: 'chorus', bars: 8, wildness: 1, unlocks: ['keys'], waves: [] }, 0);
       return world.pickups.list.map(({ member }) => member);
     };
     expect(offered(['drums', 'rhythm', 'bass', 'lead', 'vocals'])).toEqual(['keys']);

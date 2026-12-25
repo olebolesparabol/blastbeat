@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GameScene, newGame, TUNING } from '../scenes/GameScene';
-import { SECTION_STARTS, SECTIONS, sectionAt } from '../song/structure';
+import { levelOf, LEVELS } from '../levels';
+import { foundBefore, sectionAt, startsOf, type LevelId } from '../levels/Level';
 import { RANGES, TITLES } from './sliders';
 import './devTools.css';
 
@@ -91,11 +92,11 @@ class DevTools {
 
   private async saveNote(verdict: string): Promise<void> {
     const { world, seed } = this.scene;
-    const { section, barInSection } = sectionAt(Math.max(0, Math.floor(world.beat.position / 16)));
+    const { section, barInSection } = sectionAt(world.level, Math.max(0, Math.floor(world.beat.position / 16)));
     const saved = await this.send('note', {
       verdict,
       text: this.text.value.trim(),
-      when: { section: section.name, barInSection: barInSection + 1, bar: Math.floor(world.beat.position / 16) },
+      when: { level: world.level.id, section: section.name, barInSection: barInSection + 1, bar: Math.floor(world.beat.position / 16) },
       band: world.band.members,
       muted: Object.keys(world.band.muted),
       encores: world.encores,
@@ -134,14 +135,19 @@ class DevTools {
 
     const jump = element('select');
     jump.append(element('option', { textContent: 'Jump to…', value: '' }));
-    SECTIONS.forEach(({ name }, i) => jump.append(element('option', { textContent: name, value: String(SECTION_STARTS[i]) })));
+    for (const level of LEVELS) {
+      const group = element('optgroup', { label: level.name });
+      startsOf(level).forEach((bar, i) => group.append(element('option', { textContent: level.sections[i].name, value: `${level.id} ${bar}` })));
+      jump.append(group);
+    }
     jump.addEventListener('change', () => {
       if (jump.value === '') return;
-      const bar = Number(jump.value);
-      const found = SECTIONS.filter((_, i) => SECTION_STARTS[i] < bar).flatMap(({ unlocks }) => unlocks ?? []);
-      const members = ['drums' as const, ...found.filter((member) => member !== 'keys')];
+      const [id, start] = jump.value.split(' ');
+      const level = levelOf(id as LevelId);
+      const bar = Number(start);
+      const members = [...new Set([...level.band, ...foundBefore(level, bar).filter((member) => member !== 'keys')])];
       for (const name of ['Menu', 'Pause', 'End']) this.game.scene.stop(name);
-      this.game.scene.start('Game', newGame({ bar, members }));
+      this.game.scene.start('Game', newGame(level.id, { bar, members }));
       jump.value = '';
       jump.blur();
     });

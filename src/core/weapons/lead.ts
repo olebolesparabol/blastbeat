@@ -11,12 +11,13 @@ export class LeadGuitar {
   beamSteps = 0;
 
   update(world: World, dt: number): void {
-    if (world.band.canPlay('lead')) this.charge = Math.min(1, this.charge + dt / world.tuning.lead.chargeSeconds);
+    if (world.band.canPlay('lead')) this.charge = Math.min(1, this.charge + (dt * (world.soloing ? 2 : 1)) / world.tuning.lead.chargeSeconds);
     else this.stop();
   }
 
   onStep(world: World, step: number, playing: boolean): void {
-    const { beamSteps, beamHalfHeight, damage } = world.tuning.lead;
+    const { beamSteps, beamHalfHeight } = world.tuning.lead;
+    const damage = world.tuning.lead.damage * world.numbers.power;
     if (this.beamSteps > 0) this.beamSteps -= 1;
     if (playing && this.charge === 1 && step % 4 === 0 && world.band.canPlay('lead')) {
       this.charge = 0;

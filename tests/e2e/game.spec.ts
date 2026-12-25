@@ -7,10 +7,10 @@ const sceneIsActive = (page: Page, name: string) =>
   page.waitForFunction((key) => (window as any).game?.scene.isActive(key), name);
 
 /** Starts the game in the middle of the song, with the band you ask for. */
-const jumpTo = async (page: Page, bar: number, members: string[]) => {
+const jumpTo = async (page: Page, bar: number, members: string[], level = 'festival') => {
   await page.evaluate(
-    ([startBar, band]) => (window as any).game.scene.getScene('Game').scene.start('Game', { seed: 4, start: { bar: startBar, members: band } }),
-    [bar, members] as const,
+    ([startBar, band, id]) => (window as any).game.scene.getScene('Game').scene.start('Game', { seed: 4, level: id, start: { bar: startBar, members: band } }),
+    [bar, members, level] as const,
   );
   await page.waitForFunction((startBar) => (window as any).game.scene.getScene('Game').world?.beat.position > (startBar - 1) * 16, bar);
 };
@@ -141,8 +141,77 @@ test('the DJ is found out, one mood at a time, and the critic has the last word'
   await sceneIsActive(page, 'End');
   await page.waitForTimeout(2300);
   await page.screenshot({ path: 'test-results/review.png' });
+  // The band goes on tour, and nobody is left behind.
   await page.keyboard.press('Space');
   await sceneIsActive(page, 'Game');
+  await page.waitForTimeout(300);
+  expect(await inGame(page, (scene) => [scene.world.level.id, scene.world.band.members.length, scene.world.beat.position < 0])).toEqual(['jazzClub', 6, true]);
+});
+
+test('the menu goes straight to the jazz club', async ({ page }) => {
+  await page.reload();
+  await sceneIsActive(page, 'Menu');
+  await page.keyboard.press('2');
+  await sceneIsActive(page, 'Game');
+  expect(await inGame(page, (scene) => scene.world.level.id)).toBe('jazzClub');
+
+  await page.reload();
+  await sceneIsActive(page, 'Menu');
+  await page.waitForTimeout(300);
+  await page.mouse.click(480, 460);
+  await sceneIsActive(page, 'Game');
+  expect(await inGame(page, (scene) => scene.world.level.id)).toBe('jazzClub');
+});
+
+test('every part of the jazz club can be drawn', async ({ page }) => {
+  test.setTimeout(120_000);
+  const visits = [['kittens', 4, 6500], ['bear', 9, 7500], ['first-solo', 20, 6000], ['crooner', 28, 7000], ['slow-dance', 36, 7500], ['big-solo', 55, 7000]] as const;
+  for (const [name, bar, wait] of visits) {
+    await jumpTo(page, bar, FULL, 'jazzClub');
+    await beSafe(page);
+    await page.mouse.move(300, 230);
+    if (name.includes('solo')) await page.mouse.down();
+    await page.waitForTimeout(wait);
+    await page.screenshot({ path: `test-results/club-${name}.png` });
+    await page.mouse.up();
+  }
+});
+
+test('Don Whiskers loses his hat, and then he wants hair', async ({ page }) => {
+  test.setTimeout(90_000);
+  await jumpTo(page, 64, FULL, 'jazzClub');
+  await beSafe(page);
+  const boss = (look: string) => page.waitForFunction(`(() => { const boss = window.game.scene.getScene('Game').world.enemies.find((enemy) => enemy.kind === 'bandleader'); return boss && (${look}); })()`, undefined, { timeout: 20_000 });
+  await boss('boss.mirror');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'test-results/bandleader-mirror.png' });
+  await boss('boss.spraying');
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: 'test-results/bandleader-spray.png' });
+  for (const mood of [2, 3, 4, 5]) {
+    await inGame(page, (scene) => {
+      const { world } = scene;
+      const enemy = world.enemies.find(({ kind }: any) => kind === 'bandleader');
+      const quarter = enemy.maxHealth / 4;
+      const wanted = enemy.health - (Math.ceil(enemy.health / quarter) - 1) * quarter + 1;
+      const damage = wanted / world.numbers.power / (enemy.mirror ? 2 : 1);
+      world.shoot({ kind: 'bullet', x: enemy.x, y: enemy.y, vx: 0, vy: 0, radius: 5, damage });
+    });
+    if (mood === 5) break;
+    if (mood === 3) {
+      await boss('boss.columns.length === 2');
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: 'test-results/bandleader-columns.png' });
+    }
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `test-results/bandleader-mood-${mood}.png` });
+    await page.waitForTimeout(1500);
+  }
+  await page.waitForTimeout(1300);
+  await page.screenshot({ path: 'test-results/bandleader-won.png' });
+  await sceneIsActive(page, 'End');
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: 'test-results/club-review.png' });
 });
 
 test('pausing freezes the song, and it goes on from the same place', async ({ page }) => {
@@ -175,7 +244,7 @@ test('the music stays in time with the game', async ({ page }) => {
   await page.waitForTimeout(3000);
   const off = await inGame(page, (scene) => {
     const { player } = scene.audio;
-    const step = 60 / scene.world.tuning.music.beatsPerMinute / 4;
+    const step = 60 / scene.world.numbers.beatsPerMinute / 4;
     return Math.abs(player.context.currentTime - scene.world.beat.position * step - player.songStart);
   });
   expect(off).toBeLessThan(0.06);

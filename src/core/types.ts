@@ -21,20 +21,38 @@ export type Shot =
   | (Moving & { kind: 'grenade'; damage: number; steps: number })
   | (Moving & { kind: 'homing'; damage: number });
 
-/** What the enemies fire. A `page` is a bad review: it follows you, mutes a member, and can be shot down. */
+/** What the enemies fire. */
 export type Hazard = Moving &
-  ({ kind: 'plink' | 'glowStick' | 'wave' | 'block' | 'blueNote' | 'star' | 'quote' } | { kind: 'hollowStar' } | { kind: 'page'; health: number });
+  (
+    | { kind: 'plink' | 'glowStick' | 'wave' | 'block' | 'snap' | 'toot' | 'brass' | 'blueNote' | 'star' | 'quote' | 'hollowStar' }
+    | Bounce
+    | Charm
+  );
+
+/** Bounces across the floor. `hop` is the speed it takes off with. */
+export interface Bounce {
+  kind: 'bounce';
+  gravity: number;
+  hop: number;
+}
+
+/** A bad review or a kiss. It follows you, makes someone stop playing, and can be shot down. */
+export interface Charm {
+  kind: 'page' | 'kiss';
+  health: number;
+  speed: number;
+}
 
 interface EnemyBase extends Thing {
   health: number;
+  /** Called back by the boss. You have won them once, so they don't count again. */
+  returning?: boolean;
 }
 
 export interface PopFan extends EnemyBase {
   kind: 'pop';
   /** The first ones only dance. */
   calm: boolean;
-  /** Called back by the DJ. You have won them once, so they don't count again. */
-  returning: boolean;
   /** The step of this bar where it shoots, or null if it doesn't. */
   shotStep: number | null;
   /** True just before it shoots, so the player can see it coming. */
@@ -63,6 +81,33 @@ export interface HypeMan extends EnemyBase {
   seconds: number;
 }
 
+export interface Kitten extends EnemyBase {
+  kind: 'kitten';
+  calm: boolean;
+  /** The line they swing around, and which way they swing first. */
+  middleY: number;
+  side: 1 | -1;
+  shotStep: number | null;
+  aiming: boolean;
+}
+
+export interface Bear extends EnemyBase {
+  kind: 'bear';
+  homeX: number;
+  steps: number;
+  /** How far back he has pulled the string, from 0 to 1. */
+  charge: number;
+  /** Steps since he let go. */
+  plucked: number;
+}
+
+export interface Crooner extends EnemyBase {
+  kind: 'crooner';
+  homeX: number;
+  seconds: number;
+  singing: boolean;
+}
+
 export interface JazzPlayer extends EnemyBase {
   kind: 'jazz';
   homeX: number;
@@ -88,14 +133,25 @@ export interface Dj extends BossBase {
   nextGap: number | null;
 }
 
+export interface Bandleader extends BossBase {
+  kind: 'bandleader';
+  /** While he admires himself, he is wide open. */
+  mirror: boolean;
+  /** The trumpet is out. */
+  spraying: boolean;
+  /** Where the next trumpets will come, shown before they do. */
+  columns: number[];
+  fromBelow: boolean;
+}
+
 export interface Reviewer extends BossBase {
   kind: 'reviewer';
   /** The lanes that the next stars will fill, shown before they come. */
   lanes: number[];
 }
 
-export type Boss = Dj | Reviewer;
-export type Enemy = PopFan | Subwoofer | HypeMan | JazzPlayer | Boss;
+export type Boss = Dj | Bandleader | Reviewer;
+export type Enemy = PopFan | Subwoofer | HypeMan | Kitten | Bear | Crooner | JazzPlayer | Boss;
 
 /** A band member to catch: either new, or one who just fell off the stage. */
 export interface Pickup extends Moving {
@@ -128,7 +184,9 @@ export type GameEvent =
   | { type: 'hit'; x: number; y: number }
   /** The deck stopped a shot. */
   | { type: 'blocked'; x: number; y: number }
-  | { type: 'muted'; member: Member }
+  | { type: 'muted'; member: Member; by: Charm['kind'] }
+  /** The crooner is gone, and everyone comes to their senses. */
+  | { type: 'sober' }
   | { type: 'encore' }
   | { type: 'boom'; x: number; y: number }
   | { type: 'solo' }
@@ -141,6 +199,6 @@ export type GameEvent =
   /** The first time in a level that this kind shows up. */
   | { type: 'introduced'; kind: Enemy['kind'] }
   | { type: 'says'; quote: string }
-  | { type: 'section'; name: string }
+  | { type: 'section'; name: string; tip: string }
   | { type: 'won' }
   | { type: 'gameOver' };

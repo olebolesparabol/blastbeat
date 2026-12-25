@@ -25,7 +25,7 @@ npm run dev
 ## Tune it
 
 Press T while playing. Sliders change the game at once, and Save writes them to `src/tuning.json`. "Jump to…" takes you to any part of
-the song. Who arrives when is in `src/song/structure.ts`.
+the song. Who arrives when is in `src/levels/`, one file for each level.
 
 ## Change the art
 

@@ -9,7 +9,8 @@ const OFF_BEAT = [3, 5, 6, 7, 9, 10, 11, 13, 14, 15];
 /** How many steps before a shot it lights up. */
 const WARNING = 3;
 
-export function addJazz(world: World, count: number): void {
+/** The brass section. They only come out for the band leader. */
+export function addJazz(world: World, count: number, returning = false): void {
   for (let i = 0; i < count; i++) {
     const lane = FIELD.height / count;
     const y = lane * i + between(world.random, lane * 0.3, lane * 0.7);
@@ -25,6 +26,7 @@ export function addJazz(world: World, count: number): void {
       barsLeft: world.tuning.jazz.staysBars,
       shotSteps: [],
       aiming: false,
+      returning,
     });
   }
 }

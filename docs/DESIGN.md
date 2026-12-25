@@ -35,13 +35,13 @@ enemy: **small** ones who come in numbers, a **tank** who takes a beating, a **t
 | | 1. The festival | 2. The jazz club | 3. The car park |
 |---|---|---|---|
 | Genres | Pop and EDM | Jazz and R&B | Metalcore and nu metal |
-| Small | K-pop fans: identical, in sync, shoot on the beat | Finger-snapping kittens | Mosh pit kids |
-| Tank | The bass pusher: a guy behind a huge soundbox. Two bars of build-up, and then the drop | A bear with a double bass | A huge guy in even bigger trousers |
-| Troublemaker | The hype man: all others dance and shoot twice as much. Hides behind the crowd | A crooner who charms a member into not playing | A clean singer who heals in the chorus |
-| Boss | The DJ, who only presses Play | A very vain big band cat | The critic |
+| Small | K-pop fans: identical, in sync, shoot on the beat | Finger-snapping kittens with berets, in one long snake. They snap on two and four | Mosh pit kids |
+| Tank | The bass pusher: a guy behind a huge soundbox. Two bars of build-up, and then the drop | A bear with a double bass. His notes bounce across the floor | A huge guy in even bigger trousers |
+| Troublemaker | The hype man: all others dance and shoot twice as much. Hides behind the crowd | A crooner who blows kisses. Whoever is hit stops playing. Win him over, and everyone sobers up | A clean singer who heals in the chorus |
+| Boss | The DJ, who only presses Play | Don Whiskers, big band leader and mob boss: fedora, pinstripes, and a trumpet he holds like a tommy gun. Very vain, and bald under the hat | The critic |
 | Our song | Melodic, full of arpeggios | Heavy and swinging, all about the guitar solo | Blastbeats and atmospheric black metal |
-| Chords | From Japan: Komuro, the royal road, Marunouchi | The classic 2-5-1 | |
-| Status | **Built** | Not started. The jazz cats are drawn | Not started. The critic is drawn, and his fight is built |
+| Chords | From Japan: Komuro, the royal road, Marunouchi | The classic 2-5-1, in major and in minor | |
+| Status | **Built** | **Built** | Not started. The critic is drawn, and his fight is built |
 
 **The takeover.** A level starts in *their* world with *their* music. With everyone who is won over, our blizzard rolls further in from the
 left, and our song pushes theirs out. The boss pushes back when he arrives, and the last part has to be won from him.
@@ -50,10 +50,14 @@ left, and our song pushes theirs out. The boss pushes back when he arrives, and 
 until he is the last boss. One to three stars are for the fans you win (`review` in `tuning.json`). The fourth also takes the whole band on
 stage at the end, and no encores used.
 
-The level is the song: `src/song/structure.ts`. The chords are in `src/song/chords.ts`.
+**Level 2 has its own feel.** It is slower and it swings, so there are fewer shots, and each of them hits harder (`power` in `tuning.json`). In the
+guitar solos of the song, the solo charges twice as fast. Level 1 is mostly about moving up and down. Here the bear's notes bounce, and Don
+Whiskers' brass section comes from above and below, so you have to move sideways as well. When he looks in his mirror, he takes double damage.
+
+The level is the song: `src/levels/` and `src/song/`, one file for each level.
 
 ## "Finished" means
-1. Level 1 is published on itch.io, and played by at least two people who aren't us. **Before** level 2 is started.
+1. Level 1 is published on itch.io, and played by at least two people who aren't us. (This was meant to happen before level 2, but Morten chose to build that first.) **Before** level 3 is started.
 2. Three levels, with the band following along from one to the next.
 3. Sound that Morten approves.
 
@@ -67,6 +71,7 @@ Lift music as a fog. A cowbell.
 |---|---|---|
 | 1. One page | Do we agree on the idea? | Done |
 | 2. Grey boxes | Is it fun? | Done, after two rounds of notes |
-| 3. Level 1 | Does it have the vibe? | **Built. Morten plays and decides** |
+| 3. Level 1 | Does it have the vibe? | Done. "It is fun" |
 | 4. Publish level 1 | Do others like it? | |
-| 5. Levels 2 and 3 | Does it stay fun? | |
+| 5. Level 2 | Does it stay fun? | **Built. Morten plays and decides** |
+| 6. Level 3 | Is the critic worth the wait? | |

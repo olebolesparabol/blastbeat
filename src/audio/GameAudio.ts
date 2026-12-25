@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { GameEvent } from '../core/types';
-import type { Note } from '../song/riffs';
+import type { Note } from '../song/Song';
 import { stepSeconds } from '../core/Beat';
 import type { World } from '../core/World';
 import { Sfx, soundFor, type SoundName } from './Sfx';
@@ -51,7 +51,7 @@ export class GameAudio {
   private bigNote(note: Pick<Note, 'instrument' | 'member'> & { midi?: number }, steps: number, world: World): void {
     if (!this.player) return;
     const { context } = this.player;
-    this.player.mixer.play({ midi: 0, ...note, steps }, context.currentTime, steps * stepSeconds(world.tuning.music.beatsPerMinute));
+    this.player.mixer.play({ midi: 0, ...note, steps }, context.currentTime, steps * stepSeconds(world.numbers.beatsPerMinute));
   }
 }
 

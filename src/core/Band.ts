@@ -7,7 +7,7 @@ export const FULL_BAND: readonly Member[] = ['drums', 'bass', 'rhythm', 'lead', 
 export class Band {
   /** In the order they joined. The drummer is always first, and never falls off. */
   readonly members: Member[];
-  /** Seconds left for members that a bad review has silenced. */
+  /** Seconds left for members that a review or a kiss has silenced. */
   readonly muted: Partial<Record<Member, number>> = {};
 
   constructor(members: readonly Member[] = ['drums']) {
@@ -38,6 +38,13 @@ export class Band {
     this.members.splice(this.members.indexOf(member), 1);
     delete this.muted[member];
     return member;
+  }
+
+  /** Everyone plays again. Returns true if that made a difference. */
+  unmute(): boolean {
+    const silent = Object.keys(this.muted) as Member[];
+    silent.forEach((member) => delete this.muted[member]);
+    return silent.length > 0;
   }
 
   update(dt: number): void {

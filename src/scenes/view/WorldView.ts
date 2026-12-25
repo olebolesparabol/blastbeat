@@ -4,9 +4,9 @@ import { wallAround } from '../../core/enemies/dj';
 import { isHyped } from '../../core/enemies/hypeMan';
 import { laneY, LANE_HEIGHT } from '../../core/enemies/reviewer';
 import { SEATS } from '../../core/stageShape';
-import type { Dj, Enemy, GameEvent, Hazard, HypeMan, JazzPlayer, Member, PopFan, Reviewer, Shot, Subwoofer } from '../../core/types';
+import type { Bandleader, Bear, Dj, Enemy, GameEvent, Hazard, HypeMan, JazzPlayer, Kitten, Member, PopFan, Reviewer, Shot, Subwoofer } from '../../core/types';
 import type { World } from '../../core/World';
-import { sectionAt, type PartName } from '../../song/structure';
+import { sectionAt } from '../../levels/Level';
 import { FIELD } from '../../tuning';
 import { THEME } from '../theme';
 import { SCREEN, toScreen } from './screen';
@@ -29,12 +29,14 @@ interface Burst {
 }
 
 /** What someone looks like as a metal fan. */
-const metalLook = ({ kind, id }: Enemy): string => (kind === 'sub' || kind === 'hype' ? `${kind}-metal` : `metal-${id % 3}`);
+const metalLook = ({ kind, id }: Enemy): string => {
+  if (kind === 'pop') return `metal-${id % 3}`;
+  return kind === 'kitten' || kind === 'jazz' ? `kitten-metal-${id % 3}` : `${kind}-metal`;
+};
 
 /** The wall is coloured like a spectrum, from the middle and out. */
 const blockAt = (y: number): string => `block-${Math.min(2, Math.floor(Math.abs(y - FIELD.height / 2) / 95))}`;
 
-const WILDNESS: Record<PartName, number> = { intro: 0.6, verse: 1, chorus: 1.3, breakdown: 0.45, solo: 1.5, finale: 1.9 };
 /** From the back to the front, so the drummer stands behind the guitars. */
 const DRAWING_ORDER: readonly Member[] = ['drums', 'keys', 'bass', 'rhythm', 'lead', 'vocals'];
 
@@ -55,7 +57,7 @@ export class WorldView {
   private sparks: Burst[] = [];
   private screamAge = Infinity;
   /** The boss after he has lost. He stays, because now he wants to join. */
-  private beaten: { x: number; y: number } | null = null;
+  private beaten: { x: number; y: number; look: string } | null = null;
   private bossHitAge = Infinity;
   private swayedAge = Infinity;
 
@@ -63,7 +65,7 @@ export class WorldView {
     scene: Phaser.Scene,
     private readonly world: World,
   ) {
-    this.storm = new Storm(scene, world.takeover);
+    this.storm = new Storm(scene, world.level.id, world.takeover);
     this.back = new SpriteLayer(scene);
     this.beam = scene.add.graphics();
     this.front = new SpriteLayer(scene);
@@ -92,10 +94,10 @@ export class WorldView {
         this.storm.gleam();
         break;
       case 'enemyHit':
-        if (event.kind === 'reviewer' || event.kind === 'dj') this.bossHitAge = 0;
+        if (this.world.enemies.some((enemy) => isBoss(enemy) && enemy.kind === event.kind)) this.bossHitAge = 0;
         break;
       case 'converted':
-        if (isBoss(event.enemy)) this.beaten = { x: event.enemy.x, y: event.enemy.y };
+        if (isBoss(event.enemy)) this.beaten = { x: event.enemy.x, y: event.enemy.y, look: metalLook(event.enemy) };
         else this.converts.push({ x: event.enemy.x, y: event.enemy.y, look: metalLook(event.enemy), age: 0 });
         break;
     }
@@ -107,16 +109,16 @@ export class WorldView {
     this.bossHitAge += seconds;
     this.swayedAge += seconds;
     this.screamAge += seconds;
-    const { section } = sectionAt(Math.max(0, Math.floor(this.world.beat.position / 16)));
+    const { section } = sectionAt(this.world.level, Math.max(0, Math.floor(this.world.beat.position / 16)));
     const beat = this.world.beat.position / 4;
-    this.storm.draw(seconds, { wildness: WILDNESS[section.part], takeover: this.world.takeover, pulse: 1 - (beat - Math.floor(beat)) });
+    this.storm.draw(seconds, { wildness: section.wildness, takeover: this.world.takeover, pulse: 1 - (beat - Math.floor(beat)) });
 
     this.glow.clear();
     this.beam.clear();
     this.back.begin();
     this.front.begin();
     this.drawConverts();
-    if (this.beaten) this.back.draw(`dj-metal-${Math.floor(this.age * 9) % 4}`, this.beaten.x, this.beaten.y);
+    if (this.beaten) this.back.draw(`${this.beaten.look}-${Math.floor(this.age * 9) % 4}`, this.beaten.x, this.beaten.y);
     // Those further down are closer, so they are drawn on top.
     [...this.world.enemies].sort((a, b) => a.y - b.y).forEach((enemy) => this.drawEnemy(enemy));
     this.world.shots.forEach((shot) => this.drawShot(shot));
@@ -221,6 +223,14 @@ export class WorldView {
         return this.drawHypeMan(enemy);
       case 'dj':
         return this.drawDj(enemy);
+      case 'kitten':
+        return this.drawKitten(enemy);
+      case 'bear':
+        return this.drawBear(enemy);
+      case 'crooner':
+        return this.back.draw(`crooner-${enemy.singing ? 1 : 0}-${Math.floor(this.step / 4) % 4}`, enemy.x, enemy.y);
+      case 'bandleader':
+        return this.drawBandleader(enemy);
       case 'jazz':
         return this.drawJazz(enemy);
       case 'reviewer':
@@ -236,10 +246,49 @@ export class WorldView {
     const walk = x > homeX ? this.step % 4 : 0;
     this.back.draw(`sub-${size}-${walk}`, x + (charge > 0.8 && pumping ? 2 : 0), y);
     if (charge > 0.6 && pumping) this.ring(x - 18, y + 8, 16 + charge * 12, 0x5ce1ff, 0.8);
-    const full = this.world.tuning.sub.health;
+    this.healthBar(x, y - 72, health, this.world.tuning.sub.health);
+  }
+
+  /** Only for those who take a while, and only once they have been hit. */
+  private healthBar(x: number, y: number, health: number, full: number): void {
     if (health >= full) return;
-    this.glow.fillStyle(THEME.background).fillRect(toScreen(x) - 16, toScreen(y) - 36, 32, 4);
-    this.glow.fillStyle(THEME.light).fillRect(toScreen(x) - 15, toScreen(y) - 35, Math.ceil((30 * Math.max(0, health)) / full), 2);
+    this.glow.fillStyle(THEME.background).fillRect(toScreen(x) - 16, toScreen(y), 32, 4);
+    this.glow.fillStyle(THEME.light).fillRect(toScreen(x) - 15, toScreen(y) + 1, Math.ceil((30 * Math.max(0, health)) / full), 2);
+  }
+
+  private drawKitten({ id, x, y, aiming, middleY }: Kitten): void {
+    const look = (id + Math.round(middleY)) % 3;
+    // On the second and the fourth beat they snap, all of them together.
+    const frame = Math.floor(this.step / 4) % 4;
+    this.back.draw(`kitten-${look}-${frame}${aiming && this.step % 2 === 0 ? '-aim' : ''}`, x, y);
+  }
+
+  private drawBear({ x, y, charge, plucked, health }: Bear): void {
+    const pull = plucked < 5 ? 4 : Math.min(3, Math.ceil(charge * 3));
+    this.back.draw(`bear-${pull}-${Math.floor(this.step / (pull === 4 ? 1 : 4)) % 4}`, x + (charge > 0.8 && this.step % 2 === 0 ? 2 : 0), y);
+    if (charge > 0.6 && this.step % 4 < 2) this.ring(x - 28, y + 12, 12 + charge * 10, 0xb78cff, 0.8);
+    this.healthBar(x, y - 92, health, this.world.tuning.bear.health);
+  }
+
+  private drawBandleader(boss: Bandleader): void {
+    const hit = Math.max(0, 1 - this.bossHitAge / 0.12);
+    const shake = hit * 2 + Math.max(0, 1 - this.swayedAge / 1.2) * 7;
+    const x = boss.x + (this.step % 2 === 0 ? shake : -shake);
+    const beat = Math.floor(this.step / 2) % 4;
+    this.back.draw(`bandleader-${moodOf(boss) - 1}-${beat}${boss.mirror ? '-mirror' : boss.spraying ? '-spray' : ''}`, x, boss.y, { flash: hit > 0.6 && this.step % 4 === 0 });
+    if (boss.mirror) {
+      // A gleam from the mirror: now is the time.
+      const size = 3 + (this.step % 4) * 2;
+      const [left, top] = [toScreen(x - 46), toScreen(boss.y - 58)];
+      this.glow.fillStyle(THEME.white).fillRect(left - size, top, size * 2 + 1, 1).fillRect(left, top - size, 1, size * 2 + 1);
+    }
+    // A spotlight on the floor where the trumpets will come.
+    const strong = this.step % 4 < 2;
+    for (const column of boss.columns) {
+      const width = 22;
+      this.beam.fillStyle(0x5ce1ff, strong ? 0.26 : 0.14).fillRect(toScreen(column) - width / 2, 0, width, SCREEN.height);
+      if (strong) this.front.draw(boss.fromBelow ? 'brass-up' : 'brass-down', column, boss.fromBelow ? FIELD.height - 26 : 26, { alpha: 0.7 });
+    }
   }
 
   private drawHypeMan({ x, y }: HypeMan): void {
@@ -298,6 +347,8 @@ export class WorldView {
 
   private drawHazard({ kind, x, y, vx, vy, id }: Hazard): void {
     if (kind === 'page') this.front.draw(`page-${(this.step + id) % 4}`, x, y);
+    else if (kind === 'bounce' || kind === 'kiss') this.front.draw(`${kind}-${Math.floor((this.step + id) / 2) % 4}`, x, y);
+    else if (kind === 'brass') this.front.draw(vy < 0 ? 'brass-up' : 'brass-down', x, y);
     else if (kind === 'glowStick') this.front.draw(`glowStick-${(this.step + id) % 8}`, x, y);
     else if (kind === 'block') this.front.draw(blockAt(y), x, y);
     else if (kind === 'wave') this.front.draw(kind, x, y, { angle: Math.atan2(vy, vx) + Math.PI });

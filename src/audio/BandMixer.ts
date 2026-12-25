@@ -1,7 +1,7 @@
-import type { Instrument, Note } from '../song/riffs';
+import type { Instrument, Note } from '../song/Song';
 import type { Member } from '../core/types';
 import { CHORDS, type Chord } from '../song/chords';
-import { bell, CLUB, DRUMS, hall, longNoise, pluck, powerChord, superSaw, synthPluck } from './sounds';
+import { bell, CLUB, CLUB_DRUMS, DRUMS, hall, longNoise, organ, piano, pluck, powerChord, superSaw, synthPluck, trumpet, upright } from './sounds';
 
 const MEMBERS: readonly Member[] = ['drums', 'rhythm', 'bass', 'lead', 'vocals', 'keys'];
 
@@ -29,7 +29,7 @@ export class BandMixer {
   /** Dips the rhythm guitar where the keyboards live, but only while there is a keyboard player. */
   private readonly makeRoom: BiquadFilterNode;
   /** The music that was here first. */
-  private readonly festival: { input: GainNode; pump: GainNode; left: StereoPannerNode; right: StereoPannerNode; tone: BiquadFilterNode; fader: GainNode };
+  private readonly theirs: { input: GainNode; pump: GainNode; left: StereoPannerNode; right: StereoPannerNode; tone: BiquadFilterNode; fader: GainNode };
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly master: GainNode;
   private readonly volume: GainNode;
@@ -75,7 +75,7 @@ export class BandMixer {
     const { rhythm, lead, bass, vocals } = this.channels;
     this.makeRoom = new BiquadFilterNode(context, { type: 'peaking', frequency: 1700, Q: 0.5, gain: 0 });
     this.makeRoom.connect(rhythm.input);
-    this.festival = this.buildFestival();
+    this.theirs = this.buildTheirs();
     this.amps = {
       // The same riff played twice, one in each ear. It is the oldest trick for a wide metal sound.
       left: this.guitarAmp(this.makeRoom, -0.8, 14, 0.34, 12),
@@ -105,13 +105,13 @@ export class BandMixer {
   }
 
   /**
-   * How much of the festival's music is left, from 0 to 1. It doesn't only get quieter. It loses its brightness first,
+   * How much of the music that was here first is left, from 0 to 1. It doesn't only get quieter. It loses its brightness first,
    * as if the storm carried it away.
    */
-  setFestival(share: number): void {
+  setTheirs(share: number): void {
     const now = this.context.currentTime;
-    this.festival.fader.gain.setTargetAtTime(share <= 0.01 ? 0 : 0.15 + share * 0.85, now, 0.4);
-    this.festival.tone.frequency.setTargetAtTime(350 * 45 ** share, now, 0.4);
+    this.theirs.fader.gain.setTargetAtTime(share <= 0.01 ? 0 : 0.15 + share * 0.85, now, 0.4);
+    this.theirs.tone.frequency.setTargetAtTime(350 * 45 ** share, now, 0.4);
   }
 
   setVolume(volume: number): void {
@@ -120,26 +120,28 @@ export class BandMixer {
 
   /** Makes the strings in advance, so nothing has to be worked out in the middle of the song. */
   warmUp(notes: readonly Note[]): void {
-    for (const { instrument, midi, chord } of notes) {
-      if (instrument === 'chord' || instrument === 'chug') ['left', 'right'].forEach((side) => this.guitar(midi, instrument === 'chug', side));
+    for (const { instrument, midi, chord, flatFifth } of notes) {
+      if (instrument === 'chord' || instrument === 'chug') ['left', 'right'].forEach((side) => this.guitar(midi, instrument === 'chug', side, flatFifth));
       if (instrument === 'bass') this.bassString(midi);
       if (instrument === 'bells') this.bell(midi);
       if (instrument === 'pluck') this.synth(midi);
+      if (instrument in TUNED) this.tuned(instrument as keyof typeof TUNED, midi);
       if (instrument === 'stab' && chord) ['left', 'right'].forEach((side) => this.stab(chord, side));
     }
     for (const name of Object.keys(DRUMS)) this.drum(name as keyof typeof DRUMS);
+    for (const name of Object.keys(CLUB_DRUMS)) this.clubDrum(name as keyof typeof CLUB_DRUMS);
     for (const name of Object.keys(CLUB)) this.club(name as keyof typeof CLUB);
   }
 
   /** `time` is on the audio clock, and `seconds` is how long the note lasts. */
-  play({ instrument, midi, when, soft, chord }: Note, time: number, seconds: number): void {
+  play({ instrument, midi, when, soft, chord, flatFifth }: Note, time: number, seconds: number): void {
     switch (instrument) {
       case 'chord':
       case 'chug': {
         const muted = instrument === 'chug';
         const length = muted ? Math.min(seconds, 0.12) : seconds;
-        this.sample(this.guitar(midi, muted, 'left'), this.amps.left, time, length, 0.9);
-        this.sample(this.guitar(midi, muted, 'right'), this.amps.right, time + 0.007, length, 0.9);
+        this.sample(this.guitar(midi, muted, 'left', flatFifth), this.amps.left, time, length, 0.9);
+        this.sample(this.guitar(midi, muted, 'right', flatFifth), this.amps.right, time + 0.007, length, 0.9);
         break;
       }
       case 'bass':
@@ -155,21 +157,37 @@ export class BandMixer {
         this.sample(this.bell(midi), this.channels.keys.input, time, 1, 0.55);
         break;
       case 'clubKick':
-        this.sample(this.club(instrument), this.festival.input, time, 1, 0.8);
+        this.sample(this.club(instrument), this.theirs.input, time, 1, 0.8);
         this.duck(time);
         break;
       case 'clap':
       case 'clubHat':
-        this.sample(this.club(instrument), this.festival.input, time, 1, instrument === 'clap' ? 0.5 : 0.16);
+        this.sample(this.club(instrument), this.theirs.input, time, 1, instrument === 'clap' ? 0.5 : 0.16);
         break;
       case 'stab':
-        if (chord) for (const side of ['left', 'right'] as const) this.sample(this.stab(chord, side), this.festival[side], time, seconds * 0.9, 0.95);
+        if (chord) for (const side of ['left', 'right'] as const) this.sample(this.stab(chord, side), this.theirs[side], time, seconds * 0.9, 0.95);
         break;
       case 'pluck':
-        this.sample(this.synth(midi), this.festival.pump, time, 0.35, 0.6);
+        this.sample(this.synth(midi), this.theirs.pump, time, 0.35, 0.6);
         break;
       case 'subBass':
         this.subBass(midi, time, seconds);
+        break;
+      case 'organ':
+        this.sample(this.tuned(instrument, midi), this.channels.keys.input, time, seconds, 0.52);
+        break;
+      case 'ride':
+      case 'pedalHat':
+        this.sample(this.clubDrum(instrument), this.theirs.input, time, 1, instrument === 'ride' ? 0.3 : 0.22);
+        break;
+      case 'upright':
+        this.sample(this.tuned(instrument, midi), this.theirs.input, time, seconds, 0.95);
+        break;
+      case 'piano':
+        this.sample(this.tuned(instrument, midi), this.theirs.left, time, seconds, 0.38);
+        break;
+      case 'trumpet':
+        this.sample(this.tuned(instrument, midi), this.theirs.right, time, seconds, 0.5);
         break;
       case 'strings':
         this.bowed(midi, time, seconds, 0.085, 0.07);
@@ -246,9 +264,9 @@ export class BandMixer {
     return input;
   }
 
-  private buildFestival(): BandMixer['festival'] {
+  private buildTheirs(): BandMixer['theirs'] {
     const { context } = this;
-    const festival = {
+    const theirs = {
       input: new GainNode(context),
       pump: new GainNode(context),
       left: new StereoPannerNode(context, { pan: -0.8 }),
@@ -256,15 +274,15 @@ export class BandMixer {
       tone: new BiquadFilterNode(context, { type: 'lowpass', frequency: 16000, Q: 0.4 }),
       fader: new GainNode(context, { gain: 0 }),
     };
-    festival.left.connect(festival.pump);
-    festival.right.connect(festival.pump);
-    this.chain(festival.pump, festival.input, festival.tone, festival.fader, this.master);
-    return festival;
+    theirs.left.connect(theirs.pump);
+    theirs.right.connect(theirs.pump);
+    this.chain(theirs.pump, theirs.input, theirs.tone, theirs.fader, this.master);
+    return theirs;
   }
 
   /** Everything else gets out of the way of the kick, and swells back. That is the pumping you hear in all club music. */
   private duck(time: number): void {
-    const { gain } = this.festival.pump;
+    const { gain } = this.theirs.pump;
     gain.setValueAtTime(0.25, time);
     gain.linearRampToValueAtTime(1, time + 0.3);
   }
@@ -341,7 +359,7 @@ export class BandMixer {
     const level = new GainNode(context, { gain: 0.28 });
     level.gain.setValueAtTime(0.28, time + seconds * 0.8);
     level.gain.linearRampToValueAtTime(0, time + seconds);
-    tone.connect(level).connect(this.festival.pump);
+    tone.connect(level).connect(this.theirs.pump);
     tone.start(time);
     tone.stop(time + seconds);
   }
@@ -377,12 +395,14 @@ export class BandMixer {
 
   // Buffers, each made once.
 
-  private guitar = (midi: number, muted: boolean, side: string): AudioBuffer =>
-    this.once(`guitar ${midi} ${muted} ${side}`, () => powerChord(this.context.sampleRate, midi, muted));
+  private guitar = (midi: number, muted: boolean, side: string, flatFifth = false): AudioBuffer =>
+    this.once(`guitar ${midi} ${muted} ${side} ${flatFifth}`, () => powerChord(this.context.sampleRate, midi, muted, flatFifth ? 6 : 7));
   private bassString = (midi: number): AudioBuffer =>
     this.once(`bass ${midi}`, () => pluck(this.context.sampleRate, midi, 2, false));
   private bell = (midi: number): AudioBuffer => this.once(`bell ${midi}`, () => bell(this.context.sampleRate, midi));
   private synth = (midi: number): AudioBuffer => this.once(`synth ${midi}`, () => synthPluck(this.context.sampleRate, midi));
+  private tuned = (name: keyof typeof TUNED, midi: number): AudioBuffer => this.once(`${name} ${midi}`, () => TUNED[name](this.context.sampleRate, midi));
+  private clubDrum = (name: keyof typeof CLUB_DRUMS): AudioBuffer => this.once(name, () => CLUB_DRUMS[name](this.context.sampleRate));
   private club = (name: keyof typeof CLUB): AudioBuffer => this.once(name, () => CLUB[name](this.context.sampleRate));
   private stab = (chord: Chord, side: string): AudioBuffer =>
     this.once(`stab ${chord} ${side}`, () => superSaw(this.context.sampleRate, CHORDS[chord].map((note) => 62 + (note % 12)), 0.4));
@@ -401,12 +421,16 @@ export class BandMixer {
   }
 }
 
+/** Instruments with one sound for each note. */
+const TUNED = { organ, piano, trumpet, upright };
+
 const DRUM_MIX: Record<Extract<Instrument, keyof typeof DRUMS>, number> = {
   kick: 0.8,
   snare: 0.7,
   tom: 0.75,
   hat: 0.22,
   crash: 0.3,
+  china: 0.26,
   sticks: 0.6,
 };
 

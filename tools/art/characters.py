@@ -1020,3 +1020,426 @@ def glow_stick(frame):
     s.line([(-6, 0), (5, 0)], PINK, 3)
     s.line([(-4, 0), (3, 0)], W)
     return s
+
+
+# The jazz club.
+
+BEATNIKS = [  # Jumper, its shade, fur, and the shade of the fur.
+    (PINK, PINK2, (255, 240, 226), (224, 186, 176)),
+    (CY, CY2, (214, 220, 240), (150, 160, 196)),
+    (VI, VI2, (255, 214, 160), (216, 160, 110)),
+]
+
+
+def ears(s, x, y, size, fur, inside):
+    for side in (-1, 1):
+        s.poly([(x + side * size, y), (x + side * (size + 1), y - size - 2), (x + side * 2, y - size + 1)], fur)
+        s.line([(x + side * (size - 1), y - 3), (x + side * size, y - size + 1)], inside)
+
+
+def horns_up(s, x, y, colour):
+    """The sign of the horns: a small fist with two fingers."""
+    s.disc(x, y, 2, colour)
+    s.line([(x - 2, y - 2), (x - 2, y - 7)], colour)
+    s.line([(x + 2, y - 2), (x + 2, y - 7)], colour)
+
+
+def kitten(look, frame, aim=False, metal=False):
+    """A beatnik with a beret and dark glasses. Snaps with the fingers it doesn't have."""
+    s = Spr()
+    jumper, shade, fur, fur2 = BEATNIKS[look] if not metal else (K, D2, W, L)
+    up = frame % 2
+    lean = (-1, 0, 1, 0)[frame]
+    # The tail follows half a beat later.
+    s.line([(5, 7), (10, 9), (13, 5 + lean * 2), (12, -1 + lean * 3)], fur2, 2)
+    for side in (-1, 1):
+        lift = 2 if (frame == 1 and side == -1) or (frame == 3 and side == 1) else 0
+        s.line([(side * 3, 7), (side * 3 - 1, 14 - lift)], fur, 3)
+        s.line([(side * 3 - 4, 15 - lift), (side * 3, 15 - lift)], fur2, 2)
+    s.poly([(-5, -4), (5, -4), (6, 8), (-6, 8)], jumper)
+    s.poly([(2, -4), (5, -4), (6, 8), (3, 8)], shade)
+    s.line([(-4, -4), (4, -4)], shade, 3)  # A polo neck, obviously.
+    x, y = lean, -11 + up
+    ears(s, x, y - 3, 6, fur, PINK if not metal else D2)
+    s.disc(x, y, 7, fur)
+    if metal:
+        for side in (-1, 1):
+            s.poly([(x + side * 5, y - 7), (x + side * 9, y + 9), (x + side * 5, y + 8), (x + side * 6, y - 1)], K)
+        paint(s, x, y - 1)
+        s.line([(x - 2, y + 5), (x + 2, y + 5)], K)
+        for side in (-1, 1):
+            s.line([(side * 5, -2), (side * 10, -9 - up)], K, 3)
+            horns_up(s, side * 11, -11 - up, fur)
+        return s.outline(G)
+    s.line([(x - 6, y - 1), (x - 1, y - 1)], K, 3)
+    s.line([(x + 2, y - 1), (x + 5, y - 1)], K, 3)
+    s.line([(x - 6, y - 2), (x + 5, y - 2)], K)
+    s.dot(x - 5, y - 2, W)
+    s.dot(x - 1, y + 3, PINK2)
+    s.line([(x - 3, y + 5), (x, y + 5)], shade)
+    s.line([(x - 6, y + 3), (x - 10, y + 2)], fur2)
+    s.line([(x - 6, y + 4), (x - 10, y + 5)], fur2)
+    s.poly([(x - 7, y - 6), (x - 3, y - 10), (x + 6, y - 9), (x + 8, y - 5), (x, y - 4)], shade)  # The beret.
+    s.line([(x + 1, y - 10), (x + 2, y - 12)], shade)
+    # One hand in the pocket, the other one snapping.
+    s.line([(4, -2), (7, 3), (4, 6)], shade, 3)
+    reach = -13 - (3 if up else 0)
+    s.line([(-4, -2), (-9, -4), (-11, reach + 5)], jumper, 3)
+    s.disc(-11, reach + 3, 2, fur)
+    if up or aim:
+        for a, b in (((-14, reach), (-17, reach - 3)), ((-11, reach - 1), (-11, reach - 5)), ((-8, reach), (-6, reach - 3))):
+            s.line([a, b], W if aim else GOLD)
+    return s.outline(W if aim else shade)
+
+
+BEAR, BEAR2, BEAR3 = (176, 124, 96), (128, 84, 70), (222, 184, 150)
+WOOD, WOOD2 = (232, 150, 190), (168, 84, 136)
+
+
+def bear(charge, frame, metal=False):
+    """
+    A very big bear with a double bass that looks small on him. `charge` goes from 0 to 3 as he pulls the string,
+    and at 4 he has let go.
+    """
+    s = Spr()
+    fur, fur2, light = (BEAR, BEAR2, BEAR3) if not metal else (D2, D, L)
+    suit, suit2 = ((92, 108, 210), (60, 70, 160)) if not metal else (K, D)
+    wood, wood2 = (WOOD, WOOD2) if not metal else (K, D2)
+    sway = (0, 1, 0, -1)[frame]
+    # Legs like tree trunks.
+    s.line([(-2, 14), (-3, 25)], suit2, 9)
+    s.line([(12, 14), (13, 25)], suit2, 9)
+    s.line([(-9, 28), (2, 28)], K if not metal else G, 4)
+    s.line([(8, 28), (19, 28)], K if not metal else G, 4)
+    s.poly([(-8, -14), (16, -14), (21, 4), (18, 18), (-7, 18), (-11, 4)], suit)
+    s.poly([(8, -14), (16, -14), (21, 4), (18, 18), (12, 18)], suit2)
+    s.poly([(-2, -14), (9, -14), (4, 6)], W if not metal else D2)
+    if not metal:
+        s.poly([(0, -13), (7, -13), (7, -9), (0, -9)], PINK)
+        s.dot(3, -11, PINK2)
+        s.dot(4, -2, K)
+    # A head, some way up.
+    x, y = 3 + sway, -25
+    for side in (-1, 1):
+        s.disc(x + side * 9, y - 8, 4, fur)
+        s.disc(x + side * 9, y - 8, 2, light)
+    s.disc(x, y, 12, fur)
+    s.disc(x - 4, y + 4, 6, light)
+    s.poly([(x - 7, y), (x - 2, y), (x - 4, y + 3)], K)
+    if metal:
+        for side in (-5, 5):
+            s.disc(x + side - 1, y - 3, 3, K)
+            s.dot(x + side - 1, y - 3, W)
+            s.line([(x + side - 1, y), (x + side - 1, y + 4)], K)
+        s.line([(x - 8, y + 8), (x, y + 8)], K, 2)
+        for side in (-1, 1):
+            s.poly([(x + side * 9, y - 9), (x + side * 14, y + 12), (x + side * 10, y + 11)], K)
+    else:
+        # Eyes closed. He is somewhere else entirely, unless he is about to let go.
+        if charge >= 3:
+            s.disc(x - 6, y - 3, 2, K)
+            s.disc(x + 3, y - 3, 2, K)
+            s.dot(x - 7, y - 4, W)
+            s.dot(x + 2, y - 4, W)
+        else:
+            s.line([(x - 8, y - 3), (x - 6, y - 2), (x - 4, y - 3)], K)
+            s.line([(x + 2, y - 3), (x + 4, y - 2), (x + 6, y - 3)], K)
+        s.line([(x - 7, y + 7), (x - 3, y + 8), (x + 1, y + 7)], BEAR2)
+        # A pork pie hat, two sizes too small.
+        s.poly([(x - 5, y - 11), (x - 4, y - 17), (x + 5, y - 17), (x + 6, y - 11)], VI2)
+        s.line([(x - 9, y - 11), (x + 9, y - 11)], VI2, 2)
+        s.line([(x - 5, y - 13), (x + 5, y - 13)], PINK)
+    # The bass, in front of him.
+    b = -14
+    s.line([(b + 1, -34), (b + 1, 0)], wood2, 3)
+    s.disc(b + 1, -36, 3, wood2)
+    s.disc(b, 1, 8, wood)
+    s.disc(b, 16, 11, wood)
+    s.poly([(b - 7, 1), (b + 7, 1), (b + 6, 9), (b - 6, 9)], wood)
+    s.line([(b + 7, 3), (b + 5, 8), (b + 10, 16)], wood2, 2)
+    for side in (-4, 4):
+        s.line([(b + side, 9), (b + side, 14)], K)
+    s.line([(b - 4, 18), (b + 4, 18)], wood2, 2)
+    pull = charge if charge < 4 else (3 if frame % 2 else -3)
+    s.line([(b - 1, -33), (b - 1 - pull, 6), (b - 1, 18)], W)
+    s.line([(b + 2, -33), (b + 2, 18)], W if not metal else G)
+    s.line([(b, 27), (b, 31)], G)
+    # One paw on the neck, one on the string.
+    s.line([(-4, -10), (-10, -17), (b + 3, -21)], suit, 6)
+    s.disc(b + 2, -21, 4, fur)
+    if metal:
+        s.line([(16, -8), (24, -16), (24, -26)], suit, 6)
+        horns_up(s, 24, -29, fur)
+    else:
+        s.line([(14, -8), (12, 4), (2, 6)], suit2, 6)
+        s.disc(b + 8 - pull, 6, 4, fur)
+        if charge == 4:
+            for k in (10, 14):
+                s.line([(b - k, 0), (b - k - 1, 6), (b - k, 12)], W)
+    return s.outline(W if charge >= 3 and not metal else ((92, 70, 130) if not metal else G))
+
+
+def crooner(frame, singing=False, metal=False):
+    """A fox with a microphone, a rose, and eyes that he only opens for you."""
+    s = Spr()
+    fur, fur2 = ((255, 178, 168), (214, 120, 130)) if not metal else (L, G)
+    suit, suit2 = ((250, 244, 255), (190, 180, 230)) if not metal else (K, D2)
+    sway = (0, 2, 0, -2)[frame]
+    # The tail does half of the work.
+    s.line([(5, 10), (14, 12), (19, 5 - sway), (17, -4 - sway)], fur2, 5)
+    s.disc(17, -6 - sway, 3, W)
+    s.line([(-2, 8), (-4, 21)], suit2, 5)
+    s.line([(4, 8), (5, 21)], suit2, 5)
+    s.line([(-8, 23), (-2, 23)], K if not metal else G, 3)
+    s.line([(3, 23), (9, 23)], K if not metal else G, 3)
+    s.poly([(-7, -9), (7, -9), (8, 10), (-7, 10)], suit)
+    s.poly([(3, -9), (7, -9), (8, 10), (5, 10)], suit2)
+    if metal:
+        for side in (-3, 0, 3):
+            s.line([(side, -3 + abs(side) // 2), (side, 0)], L)
+    else:
+        s.poly([(-3, -9), (3, -9), (0, 0)], PINK)
+        s.disc(4, -4, 2, (255, 70, 150))  # The rose.
+    x, y = sway // 2 - 1, -17
+    ears(s, x, y - 3, 7, fur, PINK2 if not metal else K)
+    s.disc(x, y, 8, fur)
+    s.poly([(x - 6, y + 1), (x + 4, y + 1), (x - 2, y + 9), (x - 6, y + 6)], W)
+    s.dot(x - 5, y + 4, K)
+    s.dot(x - 4, y + 4, K)
+    if metal:
+        for side in (-1, 1):
+            s.poly([(x + side * 6, y - 8), (x + side * 11, y + 14), (x + side * 7, y + 12), (x + side * 7, y - 1)], K)
+        paint(s, x, y - 2)
+        for side in (-1, 1):
+            s.line([(side * 7, -6), (side * 13, -13)], suit, 4)
+            horns_up(s, side * 14, -16, fur)
+        return s.outline(G)
+    # Slick hair with one lock that he spent an hour on.
+    s.poly([(x - 7, y - 5), (x - 2, y - 11), (x + 7, y - 8), (x + 8, y), (x + 3, y - 6)], (120, 60, 110))
+    s.line([(x - 6, y - 6), (x - 8, y - 2), (x - 6, y - 1)], (120, 60, 110), 2)
+    if singing:
+        s.disc(x - 3, y + 6, 2, (150, 30, 80))
+        s.line([(x - 6, y - 2), (x - 3, y - 3)], K)
+        s.line([(x + 1, y - 3), (x + 4, y - 2)], K)
+    else:
+        s.line([(x - 5, y - 2), (x - 3, y - 2)], K, 2)
+        s.line([(x + 1, y - 2), (x + 3, y - 2)], K, 2)
+        s.dot(x - 5, y - 3, W)
+    # One arm out to the audience, and the microphone close.
+    s.line([(6, -6), (12, -1), (4, 0)], suit2, 4)
+    s.line([(-6, -6), (-14, -9 - (4 if singing else 0)), (-18, -13 - (6 if singing else 0))], suit, 4)
+    s.disc(-19, -15 - (6 if singing else 0), 2, fur)
+    s.line([(x - 12, y + 9), (x - 12, 22)], L)
+    s.line([(x - 16, 23), (x - 8, 23)], L, 2)
+    s.line([(x - 12, y + 9), (x - 9, y + 7)], L, 2)
+    s.disc(x - 8, y + 6, 2, D2)
+    return s.outline(PINK2)
+
+
+PIN, PIN2, STRIPE = (84, 50, 146), (54, 32, 104), (206, 170, 255)
+DON, DON2 = (150, 156, 190), (104, 108, 148)
+
+
+def fedora(s, x, y, tilt, metal=False):
+    """The hat that must never come off. `tilt` lifts one side of it."""
+    felt, felt2, band = PIN, PIN2, PINK
+    s.poly([(x - 9, y + tilt // 3), (x - 8, y - 9), (x - 3, y - 11), (x, y - 9), (x + 4, y - 12), (x + 9, y - 9 - tilt // 2), (x + 10, y - tilt)], felt)
+    s.poly([(x + 3, y - 10), (x + 9, y - 9 - tilt // 2), (x + 10, y - tilt), (x + 4, y - tilt // 2)], felt2)
+    s.line([(x - 9, y - 2 + tilt // 3), (x + 10, y - 2 - tilt)], band, 3)
+    s.line([(x - 17, y + 2 + tilt // 2), (x - 9, y + 1 + tilt // 3), (x + 10, y + 1 - tilt), (x + 17, y - 1 - tilt - tilt // 3)], felt, 3)
+    s.line([(x - 17, y + 1 + tilt // 2), (x - 9, y + tilt // 3)], STRIPE)
+
+
+def bandleader(mood, beat, pose="lead", metal=False):
+    """
+    Don Whiskers, who owns the club, the band, and most of the street. `mood` goes from 0 (nobody laughs) to 3 (the
+    hat is gone, and everybody can see why he wore it). `pose` is lead, mirror or spray.
+    """
+    s = Spr()
+    fur, fur2 = (W, L) if metal else (DON, DON2)
+    suit, suit2 = (K, D2) if metal else (PIN, PIN2)
+    nod = (1, 0, 0, 1)[beat]
+    sway = (-1, 0, 1, 0)[beat]
+    scared = mood >= 2 and pose != "mirror"
+    s.line([(13, 16), (23, 17), (28, 9), (26 + sway, 0), (30 + sway, -6)], fur2, 5)  # The tail of someone who is waiting.
+    # Wide trousers, and spats.
+    s.poly([(-13, 10), (0, 10), (-1, 27), (-14, 27)], suit)
+    s.poly([(1, 10), (14, 10), (15, 27), (3, 27)], suit2)
+    if not metal:
+        for x in (-10, -5, 6, 11):
+            s.line([(x, 12), (x, 25)], STRIPE)
+    for x in (-15, 3):
+        s.line([(x, 30), (x + 11, 30)], K if not metal else G, 4)
+        if not metal:
+            s.line([(x + 6, 28), (x + 11, 28)], W, 3)
+    # The jacket: shoulders like a wardrobe.
+    s.poly([(-19, -11), (19, -11), (21, -3), (15, 14), (-15, 14), (-21, -3)], suit)
+    s.poly([(9, -11), (19, -11), (21, -3), (15, 14), (8, 14)], suit2)
+    if metal:
+        for side in (-5, 0, 5):
+            s.line([(side, -2 + abs(side) // 2), (side, 3)], L)
+        s.line([(-4, 6), (4, 6)], L)
+    else:
+        for x in (-16, -11, 12, 16):
+            s.line([(x, -9), (x * 0.86, 13)], STRIPE)
+        s.poly([(-6, -11), (6, -11), (0, 4)], W)
+        s.poly([(-2, -10), (2, -10), (3, -1), (0, 3), (-3, -1)], PINK)
+        s.poly([(-9, -11), (-5, -11), (0, 5), (-4, 8)], suit2)  # Lapels you could land a plane on.
+        s.poly([(9, -11), (5, -11), (0, 5), (4, 8)], PIN)
+        s.disc(-10, -5, 2, W)  # A carnation, from somebody's funeral.
+        s.dot(-10, -5, PINK)
+        for y in (7, 11):
+            s.dot(-3, y, GOLD)
+            s.dot(4, y, GOLD)
+    x, y = 0, -21 + nod
+    # A heavy head: jowls first.
+    ears(s, x, y - 4, 10, fur, PINK2 if not metal else D2)
+    s.disc(x, y, 11, fur)
+    for side in (-1, 1):
+        s.poly([(x + side * 6, y), (x + side * 14, y + 4), (x + side * 13, y + 10), (x + side * 5, y + 10)], fur)
+    s.disc(x - 4, y + 5, 5, (226, 226, 240) if not metal else fur2)
+    s.disc(x + 4, y + 5, 5, (226, 226, 240) if not metal else fur2)
+    s.poly([(x - 2, y + 1), (x + 2, y + 1), (x, y + 3)], K)
+    if metal:
+        # Finally: hair. All of it.
+        paint(s, x, y - 2)
+        s.line([(x - 5, y + 8), (x + 5, y + 8)], K, 2)
+        s.poly([(-11, y - 3), (-8, y - 12), (8, y - 12), (11, y - 3), (4, y - 8), (-4, y - 8)], K)
+        for side in (-1, 1):
+            for k in range(4):
+                a = side * (9 + k * 2)
+                s.line([(a - side * 2, y - 7), (a + sway * (k % 2 + 1), y + 14), (a + sway * 3, y + 34 - k * 4)], K if k % 2 else D2, 2)
+            s.line([(side * 15, -7), (side * 23, -15 - nod), (side * 23, -24 - nod)], suit, 5)
+            horns_up(s, side * 23, -27 - nod, fur)
+        return s.outline(G)
+    # Eyes that have seen what you did.
+    if pose == "mirror":
+        for a in (-5, 5):
+            s.line([(a - 2, y - 2), (a, y - 4), (a + 2, y - 2)], K)
+    elif scared:
+        for a in (-5, 5):
+            s.disc(a, y - 3, 3, (255, 236, 140))
+            s.line([(a, y - 4), (a, y - 2)], K)
+        s.line([(12, y - 8 + beat * 2), (13, y - 6 + beat * 2)], CY, 2)
+        s.line([(-14, y - 5 + beat * 2), (-14, y - 3 + beat * 2)], CY, 2)
+    else:
+        for a in (-1, 1):
+            s.poly([(a * 2, y - 2), (a * 8, y - 5), (a * 8, y - 1), (a * 3, y)], (255, 236, 140))
+            s.line([(a * 5, y - 4), (a * 5, y - 1)], K, 2)
+            s.line([(a * 1, y - 3), (a * 9, y - 7)], K, 2)  # The brows do the talking.
+    s.line([(8, y - 6), (6, y + 4)], (240, 170, 190))  # He never says how he got the scar.
+    for a in (-1, 1):
+        s.line([(a * 8, y + 5), (a * 16, y + 3)], W)
+        s.line([(a * 8, y + 7), (a * 16, y + 8)], W)
+    if scared:
+        s.poly([(-4, y + 7), (4, y + 7), (3, y + 11), (-3, y + 11)], (110, 24, 60))
+    else:
+        s.line([(-5, y + 9), (0, y + 7), (5, y + 8)], K)
+        s.dot(3, y + 9, GOLD)  # The tooth.
+        s.line([(-6, y + 9), (-12, y + 11)], (150, 96, 70), 2)  # A cinnamon stick. He gave up the cigars.
+    # What is under the hat, and the hat.
+    if mood == 3:
+        s.poly([(-8, y - 8), (-4, y - 11), (4, y - 11), (8, y - 8), (0, y - 7)], (240, 200, 214))
+        for k in range(4):  # Four hairs, combed with great care.
+            s.line([(-9, y - 7 - k % 2), (-1 + k, y - 12 - (k + beat) % 2), (9, y - 9)], K if k % 2 else DON2)
+        s.dot(-3, y - 10, W)
+        fedora(s, 27 + sway, y - 3 - nod * 3, 7)
+    else:
+        lift = (0, 1, 6)[mood]
+        fedora(s, (0, 2, 5)[mood], y - 7 - lift, (0, 3, 8)[mood])
+        if mood == 2:
+            s.line([(-8, y - 9), (0, y - 11), (7, y - 9)], (240, 200, 214), 2)
+    # The arms.
+    if pose == "mirror":
+        s.line([(-17, -6), (-24, -8), (-23, -15)], suit, 6)
+        s.disc(-23, -18, 3, fur)
+        s.line([(-23, -20), (-23, -23)], GOLD, 2)
+        s.disc(-23, -30, 7, GOLD)
+        s.disc(-23, -30, 5, (190, 240, 255))
+        s.line([(-26, -28), (-21, -33)], W)
+        if mood >= 1:
+            s.line([(-25, -34), (-23, -30), (-26, -28)], (70, 90, 140))
+        if mood >= 3:
+            s.line([(-19, -32), (-23, -30), (-21, -26)], (70, 90, 140))
+        s.line([(17, -6), (23, -12), (13, -24 + nod)], suit2, 6)  # The other paw fixes the hat, or what is left.
+        s.disc(12, -26 + nod, 3, fur)
+    elif pose == "spray":
+        # A trumpet, held the way his uncle held something else.
+        kick = beat % 2 * 2
+        s.line([(17, -5), (18, 3), (7, 5)], suit2, 6)
+        s.line([(9 + kick, 4), (-22 + kick, 4)], GOLD, 3)
+        s.poly([(-22 + kick, 1), (-30 + kick, -4), (-30 + kick, 12), (-22 + kick, 7)], GOLD)
+        s.line([(-30 + kick, -4), (-30 + kick, 12)], (255, 240, 190), 2)
+        s.disc(-5 + kick, 9, 5, GOLD)  # A round mute, exactly where you would expect it.
+        s.disc(-5 + kick, 9, 3, (190, 130, 50))
+        s.line([(-17, -6), (-19, 2), (-13 + kick, 5)], suit, 6)
+        s.disc(-12 + kick, 5, 3, fur)
+        s.disc(8 + kick, 5, 3, fur)
+        if beat % 2 == 0:
+            for a in (-0.5, 0, 0.5):
+                s.line([(-33 + math.cos(a) * -1, 4 + a * 8), (-33 - math.cos(a) * 6, 4 + a * 22)], W, 2)
+    else:
+        swing = [(-28, -20), (-30, -10), (-26, 0), (-29, -13)][beat]
+        if mood >= 2:
+            swing = [(-26, -25), (-30, 3), (-23, -23), (-29, 5)][beat]
+        s.line([(-17, -6), (-23, -3), swing], suit, 6)
+        s.disc(*swing, 3, fur)
+        s.line([swing, (swing[0] - 9, swing[1] - 5)], W)
+        s.line([(17, -6), (22, 2), (14, 7)], suit2, 6)  # The other paw stays inside the jacket. Just so you know.
+    return s.outline((170, 120, 240))
+
+
+def snap():
+    """The sound of two dry fingers."""
+    s = Spr()
+    for a in range(4):
+        x, y = math.cos(a * TAU / 4 + 0.785), math.sin(a * TAU / 4 + 0.785)
+        s.line([(x * 2, y * 2), (x * 5, y * 5)], W, 2)
+    s.line([(-7, 0), (7, 0)], W, 3)
+    s.line([(0, -7), (0, 7)], W, 3)
+    s.line([(-6, 0), (6, 0)], MINT)
+    s.line([(0, -6), (0, 6)], MINT)
+    s.disc(0, 0, 2, MINT)
+    return s
+
+
+def big_note(frame):
+    """A note from the thickest string. It weighs as much as a small car."""
+    s = Spr((0.12, 0, -0.12, 0)[frame])
+    s.line([(7, 4), (7, -15), (15, -10)], VI, 3)
+    s.disc(0, 5, 10, W)
+    s.disc(0, 5, 9, VI)
+    s.disc(1, 6, 7, VI2)
+    s.disc(-1, 4, 6, VI)
+    s.line([(-5, 1), (-2, -1)], W, 2)
+    return s.outline(W)
+
+
+def kiss(frame):
+    s = Spr()
+    up = frame % 2
+    pink, dark = (255, 90, 160), (170, 20, 90)
+    s.poly([(-11, 0), (-6, -5 - up), (-2, -5), (0, -3), (2, -5), (6, -5 - up), (11, 0), (5, 6 + up), (-5, 6 + up)], pink)
+    s.poly([(-8, 0), (-3, -1), (0, 0), (3, -1), (8, 0), (3, 1 + up), (-3, 1 + up)], dark)
+    s.line([(-5, -4 - up), (-3, -4)], W)
+    s.line([(-3, 5), (2, 5)], (255, 170, 210))
+    return s.outline(W)
+
+
+def brass(up=False):
+    """A blast from a trumpet that you can't see, going down or up."""
+    s = Spr(math.pi if up else 0)
+    s.poly([(-9, -9), (9, -9), (3, 8), (-3, 8)], W)
+    s.poly([(-7, -8), (7, -8), (2, 7), (-2, 7)], CY2)
+    s.poly([(-6, -8), (3, -8), (0, 6), (-2, 6)], CY)
+    s.line([(-4, -7), (-2, 1)], W)
+    return s
+
+
+def toot():
+    s = Spr()
+    s.disc(0, 0, 6, W)
+    s.disc(0, 0, 5, PINK2)
+    s.disc(0, 0, 3, PINK)
+    s.line([(-2, -2), (0, -3)], W)
+    return s

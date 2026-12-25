@@ -1,6 +1,6 @@
 /**
  * Chords in D minor. The notes are half notes above D, so A is 7 and the C sharp in A7 is 11.
- * Everyone plays from the same chords: the riffs, the arpeggios, the strings, and the festival's own music.
+ * Everyone plays from the same chords: the riffs, the arpeggios, the keyboards, and the music that was there first.
  */
 export const CHORDS = {
   Dm: [0, 3, 7],
@@ -10,27 +10,23 @@ export const CHORDS = {
   A7: [7, 11, 14],
   Bb: [8, 12, 15],
   C: [10, 14, 17],
+  // Four notes, for the jazz club.
+  Dm7: [0, 3, 7, 10],
+  Em7b5: [2, 5, 8, 12],
+  Fmaj7: [3, 7, 10, 14],
+  Gm7: [5, 8, 12, 15],
+  A7b9: [7, 11, 14, 17, 20],
+  Bbmaj7: [8, 12, 15, 19],
+  C7: [10, 14, 17, 20],
 } satisfies Record<string, readonly number[]>;
 
 export type Chord = keyof typeof CHORDS;
 
-/** The famous ones from Japan. You have heard them in a hundred anime openings. */
-const KOMURO: readonly Chord[] = ['Dm', 'Bb', 'C', 'F']; // 6-4-5-1. Driving, always on its way somewhere.
-const ROYAL_ROAD: readonly Chord[] = ['Bb', 'C', 'Am', 'Dm']; // 4-5-3-6. Longing that almost gets there.
-const MARUNOUCHI: readonly Chord[] = ['Bb', 'A7', 'Dm', 'F']; // 4-3-6-1. Elegant and a little dramatic.
-
-/** One chord for each bar. */
-export const PROGRESSIONS = {
-  intro: [...KOMURO, 'Dm', 'Bb', 'C', 'A7'],
-  verse: [...KOMURO, ...KOMURO, ...KOMURO, 'Gm', 'Bb', 'C', 'A7'],
-  chorus: [...ROYAL_ROAD, 'Gm', 'C', 'F', 'A7'],
-  breakdown: [...ROYAL_ROAD, 'Bb', 'C', 'Dm', 'A7'],
-  solo: [...MARUNOUCHI, ...MARUNOUCHI, ...MARUNOUCHI, 'Bb', 'A7', 'Dm', 'A7'],
-  finale: [...KOMURO, 'Gm', 'Bb', 'C', 'A7', ...ROYAL_ROAD, 'Gm', 'C', 'F', 'A7'],
-} satisfies Record<string, readonly Chord[]>;
+/** True for the chord that sounds like something is about to go wrong. */
+export const hasFlatFifth = (chord: Chord): boolean => chord.endsWith('b5');
 
 /** The scale, with a C sharp instead of C over A7, because that is what pulls it home to D. */
-export const scaleOver = (chord: Chord): readonly number[] => [0, 2, 3, 5, 7, 8, chord === 'A7' ? 11 : 10];
+export const scaleOver = (chord: Chord): readonly number[] => [0, 2, 3, 5, 7, 8, chord.startsWith('A7') ? 11 : 10];
 
 /** The second voice: two steps down the scale from the melody. */
 export function thirdBelow(pitch: number, chord: Chord): number {

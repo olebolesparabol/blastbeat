@@ -1,4 +1,4 @@
-import type { Section } from '../song/structure';
+import type { Section } from '../levels/Level';
 import { FIELD } from '../tuning';
 import { FULL_BAND } from './Band';
 import { between } from './random';
