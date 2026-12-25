@@ -76,6 +76,10 @@ export class GameScene extends Phaser.Scene {
     this.hud.draw(delta / 1000);
   }
 
+  silence(): void {
+    this.audio.silence();
+  }
+
   private handle(event: GameEvent): void {
     this.view.handle(event);
     this.hud.handle(event);

@@ -1,0 +1,55 @@
+import type { Tuning } from '../tuning';
+
+/** From, to, and the size of one step. */
+type Range = readonly [from: number, to: number, step: number, label: string];
+
+/** Every number in tuning.json must have a slider. The compiler complains if one is missing. */
+export const RANGES: { [Group in keyof Tuning]: { [Key in keyof Tuning[Group]]: Range } } = {
+  stage: {
+    speed: [200, 800, 10, 'Top speed'],
+    hitRadius: [4, 30, 1, 'Size of the spot that can be hit'],
+    catchRadius: [20, 120, 5, 'How close to catch someone'],
+    safeSeconds: [0, 5, 0.1, 'Safe seconds after a hit'],
+  },
+  band: {
+    encores: [0, 9, 1, 'Encores (next game)'],
+    catchSeconds: [0.5, 10, 0.1, 'Seconds to catch someone'],
+    throwDistance: [50, 700, 10, 'How far they are thrown'],
+    muteSeconds: [1, 20, 0.5, 'Seconds silenced by a review'],
+    barsBetweenOffers: [1, 16, 1, 'Bars between new chances'],
+  },
+  drums: { damage: [0, 5, 0.25, 'Damage'], speed: [300, 1100, 25, 'Bullet speed'] },
+  bass: { damage: [0, 30, 1, 'Damage'], radius: [20, 200, 5, 'Blast size'], speed: [100, 900, 20, 'Throw speed'] },
+  lead: {
+    damage: [0, 20, 0.5, 'Damage per step'],
+    chargeSeconds: [0.5, 15, 0.5, 'Seconds to charge'],
+    beamSteps: [1, 32, 1, 'Length of the solo'],
+    beamHalfHeight: [2, 60, 1, 'Width of the beam'],
+  },
+  vocals: { damage: [0, 40, 1, 'Damage'], chargeSeconds: [1, 40, 1, 'Seconds to charge'] },
+  keys: { damage: [0, 10, 0.25, 'Damage'], speed: [150, 900, 10, 'Speed'] },
+  pop: {
+    health: [1, 30, 1, 'Health'],
+    moveDistance: [10, 120, 2, 'Size of a dance step'],
+    bulletSpeed: [80, 600, 10, 'Bullet speed'],
+    barsBetweenShots: [1, 8, 1, 'Bars between shots'],
+    fans: [1, 20, 1, 'Fans won'],
+  },
+  jazz: {
+    health: [1, 100, 1, 'Health'],
+    bulletSpeed: [80, 600, 10, 'Bullet speed'],
+    shotsPerBar: [0, 10, 1, 'Shots per bar'],
+    staysBars: [1, 16, 1, 'Bars before they leave'],
+    fans: [1, 50, 1, 'Fans won'],
+  },
+  reviewer: {
+    health: [50, 2500, 50, 'Health (next game)'],
+    starSpeed: [100, 800, 10, 'Star speed'],
+    pageSpeed: [50, 400, 10, 'Bad review speed'],
+    pageHealth: [1, 40, 1, 'Bad review health'],
+    spreadSpeed: [80, 600, 10, 'Quote speed'],
+    fans: [10, 1000, 10, 'Fans won'],
+  },
+  music: { beatsPerMinute: [80, 260, 1, 'Tempo'], volume: [0, 1, 0.05, 'Volume'] },
+  effects: { shake: [0, 3, 0.1, 'Screen shake'] },
+};

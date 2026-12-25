@@ -17,7 +17,8 @@ const game = new Phaser.Game({
   scene: [MenuScene, GameScene, PauseScene, EndScene],
 });
 
-// Lets the browser tests look inside the running game. Not part of the published build.
+// Only while developing: the director's tools, and a way for the browser tests to look inside the running game.
 if (import.meta.env.DEV) {
   (window as unknown as { game: Phaser.Game }).game = game;
+  void import('./dev/devTools').then(({ startDevTools }) => startDevTools(game));
 }

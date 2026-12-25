@@ -1,0 +1,19 @@
+.dev-note, .dev-panel, .dev-toast {
+  position: fixed; display: none; z-index: 10; box-sizing: border-box;
+  font: 14px/1.4 "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #f4f4f0; background: #1c1c21f2; border: 1px solid #55555e;
+}
+.open { display: block; }
+.dev-note { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, 92vw); padding: 18px; }
+.dev-note label { font-size: 17px; }
+.dev-note textarea { width: 100%; box-sizing: border-box; margin: 10px 0; padding: 8px; font: inherit; color: inherit; background: #0b0b0d; border: 1px solid #55555e; }
+.dev-note div { display: flex; flex-wrap: wrap; gap: 8px; }
+.dev-note button[type=button] { margin-left: auto; }
+.dev-panel { right: 0; top: 0; bottom: 0; width: 290px; padding: 12px; overflow-y: auto; }
+.dev-head { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.dev-head select { flex: 1 0 100%; }
+.dev-panel summary { padding: 6px 0; font-weight: 700; text-transform: capitalize; cursor: pointer; }
+.dev-panel label { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin: 4px 0 8px; font-size: 13px; }
+.dev-panel input { grid-column: 1 / -1; width: 100%; margin: 2px 0; accent-color: #f4f4f0; }
+.dev-note button, .dev-head button, .dev-head select { padding: 7px 12px; font: inherit; color: #f4f4f0; background: #34343c; border: 1px solid #55555e; cursor: pointer; }
+.dev-note :focus-visible, .dev-panel :focus-visible { outline: 2px solid #f4f4f0; outline-offset: 1px; }
+.dev-toast { left: 50%; bottom: 28px; transform: translateX(-50%); padding: 10px 16px; }
