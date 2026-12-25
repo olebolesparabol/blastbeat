@@ -65,10 +65,10 @@ describe('the band', () => {
   it('only gets a keyboard player when it is complete', () => {
     const offered = (members: Parameters<typeof newWorld>[0]) => {
       const world = newWorld(members);
-      world.pickups.onBar(world, { name: '', part: 'chorus', bars: 8, unlocks: 'keys', waves: [] }, 0);
+      world.pickups.onBar(world, { name: '', part: 'chorus', bars: 8, unlocks: ['keys'], waves: [] }, 0);
       return world.pickups.list.map(({ member }) => member);
     };
-    expect(offered(['drums', 'bass', 'lead', 'vocals'])).toEqual(['keys']);
+    expect(offered(['drums', 'rhythm', 'bass', 'lead', 'vocals'])).toEqual(['keys']);
     expect(offered(['drums', 'bass', 'lead'])).not.toContain('keys');
   });
 });

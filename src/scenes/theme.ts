@@ -14,6 +14,7 @@ export const THEME = {
   enemyLight: 0xc9c9d0,
   band: 0xf4f4f0,
   laser: 0xff2a1f,
+  chop: 0xff6a2a,
   bomb: 0xffa31a,
   spark: 0xffd84a,
   /** One per fan, so a group looks like a pop video. */
@@ -34,10 +35,11 @@ export const THEME = {
 
 export const MEMBER_LOOKS: Record<Member, { letter: string; name: string; does: string; seat: number }> = {
   drums: { letter: 'D', name: 'DRUMS', does: 'a blastbeat of bullets', seat: 0 },
-  bass: { letter: 'B', name: 'BASS', does: 'grenades on the beat', seat: -26 },
-  lead: { letter: 'G', name: 'LEAD GUITAR', does: 'a solo that cuts through a whole line', seat: 26 },
-  vocals: { letter: 'V', name: 'VOCALS', does: 'press Shift or right-click to scream', seat: 52 },
-  keys: { letter: 'K', name: 'KEYBOARDS', does: 'notes that find their own target', seat: -52 },
+  rhythm: { letter: 'R', name: 'RHYTHM GUITAR', does: 'chops that spread out to both sides', seat: -24 },
+  bass: { letter: 'B', name: 'BASS', does: 'grenades on the beat', seat: -48 },
+  lead: { letter: 'L', name: 'LEAD GUITAR', does: 'a solo that cuts through a whole line', seat: 24 },
+  vocals: { letter: 'V', name: 'VOCALS', does: 'press Shift or right-click to scream', seat: 48 },
+  keys: { letter: 'K', name: 'KEYBOARDS', does: 'notes that find their own target', seat: -72 },
 };
 
 export function addText(scene: Phaser.Scene, x: number, y: number, text: string, size: number, options: { color?: string; plain?: boolean } = {}): Phaser.GameObjects.Text {

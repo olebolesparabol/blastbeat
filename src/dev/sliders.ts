@@ -19,6 +19,7 @@ export const RANGES: { [Group in keyof Tuning]: { [Key in keyof Tuning[Group]]: 
     barsBetweenOffers: [1, 16, 1, 'Bars between new chances'],
   },
   drums: { damage: [0, 5, 0.25, 'Damage'], speed: [300, 1100, 25, 'Bullet speed'] },
+  rhythm: { damage: [0, 5, 0.25, 'Damage'], speed: [300, 1100, 25, 'Shot speed'], degrees: [0, 60, 1, 'How wide the spread is'] },
   bass: { damage: [0, 30, 1, 'Damage'], radius: [20, 200, 5, 'Blast size'], speed: [100, 900, 20, 'Throw speed'] },
   lead: {
     damage: [0, 20, 0.5, 'Damage per step'],

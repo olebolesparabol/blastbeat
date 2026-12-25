@@ -62,7 +62,7 @@ test('the director can jump to any part of the song', async ({ page }) => {
   await page.keyboard.press('t');
   await page.locator('.dev-panel select').selectOption({ label: 'Solo' });
   await page.waitForFunction(() => (window as any).game.scene.getScene('Game').world.beat.position > 63 * 16);
-  expect(await page.evaluate(() => (window as any).game.scene.getScene('Game').world.band.members)).toEqual(['drums', 'bass', 'lead', 'vocals']);
+  expect(await page.evaluate(() => (window as any).game.scene.getScene('Game').world.band.members)).toEqual(['drums', 'rhythm', 'bass', 'lead', 'vocals']);
 });
 
 test('other websites cannot write files', async ({ request }) => {

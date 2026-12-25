@@ -17,8 +17,8 @@ export interface Section {
   /** Which music it plays. */
   part: PartName;
   bars: number;
-  /** From here on, this member can be found. */
-  unlocks?: Member;
+  /** From here on, these members can be found, one at a time. */
+  unlocks?: readonly Member[];
   boss?: boolean;
   waves: readonly Wave[];
 }
@@ -29,7 +29,7 @@ export const SECTIONS: readonly Section[] = [
     name: 'Intro',
     part: 'intro',
     bars: 8,
-    unlocks: 'bass',
+    unlocks: ['rhythm'],
     waves: [
       { bar: 1, enemy: 'pop', count: 4, shape: 'line', calm: true },
       { bar: 4, enemy: 'pop', count: 5, shape: 'arrow', calm: true },
@@ -39,7 +39,7 @@ export const SECTIONS: readonly Section[] = [
     name: 'Verse',
     part: 'verse',
     bars: 16,
-    unlocks: 'lead',
+    unlocks: ['bass', 'lead'],
     waves: [
       { bar: 0, enemy: 'pop', count: 5, shape: 'line' },
       { bar: 3, enemy: 'pop', count: 6, shape: 'block' },
@@ -52,7 +52,7 @@ export const SECTIONS: readonly Section[] = [
     name: 'Chorus',
     part: 'chorus',
     bars: 8,
-    unlocks: 'vocals',
+    unlocks: ['vocals'],
     waves: [
       { bar: 0, enemy: 'pop', count: 9, shape: 'arrow' },
       { bar: 2, enemy: 'pop', count: 7, shape: 'line' },
@@ -77,7 +77,7 @@ export const SECTIONS: readonly Section[] = [
     name: 'Second chorus',
     part: 'chorus',
     bars: 8,
-    unlocks: 'keys',
+    unlocks: ['keys'],
     waves: [
       { bar: 0, enemy: 'pop', count: 9, shape: 'arrow' },
       { bar: 1, enemy: 'pop', count: 9, shape: 'block' },

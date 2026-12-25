@@ -20,6 +20,15 @@ describe('weapons', () => {
     expect(world.shots).toHaveLength(4);
   });
 
+  it('the rhythm guitar spreads to both sides, half as often as the drums', () => {
+    const world = newWorld(['rhythm']);
+    run(world, BAR / 2, { play: true });
+    const { degrees } = world.tuning.rhythm;
+    const angles = world.shots.map(({ vx, vy }) => Math.round((Math.atan2(vy, vx) * 1800) / Math.PI) / 10);
+    expect(world.shots).toHaveLength(2 * 4);
+    expect([...new Set(angles)].sort((a, b) => a - b)).toEqual([-degrees, -degrees / 2, degrees / 2, degrees]);
+  });
+
   it('bass grenades go off exactly on the beat, two beats later', () => {
     const world = newWorld(['drums', 'bass']);
     let boomAt = NaN;

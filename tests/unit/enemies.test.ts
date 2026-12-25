@@ -115,6 +115,18 @@ describe('the reviewer', () => {
     expect(volleys).toBeGreaterThan(0);
   });
 
+  it('reacts every time he has to give one more star', () => {
+    const { world, boss } = withBoss();
+    boss.x = 800;
+    const swayed: number[] = [];
+    for (let i = 0; i < 48; i++) {
+      // Hit by a bullet inside the step, as in the game.
+      world.shoot({ kind: 'bullet', x: boss.x, y: boss.y, vx: 0, vy: 0, radius: 5, damage: boss.maxHealth * 0.02 });
+      for (const event of world.step(STEP, input())) if (event.type === 'swayed') swayed.push(event.stars);
+    }
+    expect(swayed).toEqual([2, 3, 4]);
+  });
+
   it('ends the game when he is won over', () => {
     const { world, boss } = withBoss();
     boss.x = 800;

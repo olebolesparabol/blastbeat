@@ -2,6 +2,7 @@
   "stage": { "speed": 430, "hitRadius": 12, "catchRadius": 50, "safeSeconds": 2 },
   "band": { "encores": 2, "catchSeconds": 3, "throwDistance": 330, "muteSeconds": 6, "barsBetweenOffers": 8 },
   "drums": { "damage": 1, "speed": 900 },
+  "rhythm": { "damage": 1, "speed": 700, "degrees": 15 },
   "bass": { "damage": 5, "radius": 75, "speed": 420 },
   "lead": { "damage": 3, "chargeSeconds": 4, "beamSteps": 6, "beamHalfHeight": 10 },
   "vocals": { "damage": 6, "chargeSeconds": 12 },
@@ -9,7 +10,7 @@
   "crowd": { "maxShots": 9 },
   "pop": { "health": 5, "moveDistance": 56, "bulletSpeed": 230, "shotChance": 0.35, "fans": 1 },
   "jazz": { "health": 26, "bulletSpeed": 250, "shotsPerBar": 2, "staysBars": 8, "fans": 5 },
-  "reviewer": { "health": 600, "starSpeed": 310, "pageSpeed": 150, "pageHealth": 6, "spreadSpeed": 210, "fans": 100 },
+  "reviewer": { "health": 750, "starSpeed": 310, "pageSpeed": 150, "pageHealth": 6, "spreadSpeed": 210, "fans": 100 },
   "music": { "beatsPerMinute": 180, "volume": 0.7 },
   "effects": { "shake": 1 }
 }

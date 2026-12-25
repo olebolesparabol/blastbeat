@@ -4,7 +4,10 @@ import type { World } from '../core/World';
 import { FIELD } from '../tuning';
 import { addLine, addText, MEMBER_LOOKS, THEME } from './theme';
 
-const LINE_UP: readonly Member[] = ['drums', 'bass', 'lead', 'vocals', 'keys'];
+const LINE_UP: readonly Member[] = ['drums', 'rhythm', 'bass', 'lead', 'vocals', 'keys'];
+
+/** What slips out when he gives up a star, by how many he is at. */
+const SWAYED: Record<number, string> = { 2: 'WERE THOSE HORNS?', 3: 'DID HE JUST SMILE?', 4: 'HE IS HEADBANGING' };
 
 /** The score, the band as a health bar, the charges, and the big messages. */
 export class Hud {
@@ -29,7 +32,7 @@ export class Hud {
     this.encores = addText(scene, FIELD.width - 24, 28, '', 16).setOrigin(1, 0.5);
     this.solo = addText(scene, 24, FIELD.height - 34, 'SOLO', 12).setOrigin(0, 0.5);
     this.scream = addText(scene, 204, FIELD.height - 34, 'SCREAM', 12).setOrigin(0, 0.5);
-    this.slots = LINE_UP.map((member, i) => addText(scene, FIELD.width / 2 + (i - 2) * 30, 26, MEMBER_LOOKS[member].letter, 14));
+    this.slots = LINE_UP.map((member, i) => addText(scene, FIELD.width / 2 + (i - 2.5) * 30, 26, MEMBER_LOOKS[member].letter, 14));
     this.message = addLine(scene, FIELD.height * 0.72, '', 34);
     this.detail = addLine(scene, FIELD.height * 0.72 + 34, '', 18, { plain: true });
   }
@@ -45,6 +48,7 @@ export class Hud {
     if (event.type === 'leftBand') this.say(`${name} LEFT THE BAND`, 'Creative differences', 1.8);
     if (event.type === 'muted') this.say(`${name} CAN'T PLAY`, 'That review hurt', 1.8);
     if (event.type === 'encore') this.say('ENCORE!', 'That hit cost you an encore', 2.2);
+    if (event.type === 'swayed') this.say(SWAYED[event.stars] ?? '', '', 1.6);
     if (event.type === 'rating') this.say(event.quote, `${event.stars}/5`, 2.2);
   }
 

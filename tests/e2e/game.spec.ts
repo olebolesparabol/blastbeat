@@ -14,7 +14,7 @@ const jumpTo = async (page: Page, bar: number, members: string[]) => {
   );
   await page.waitForFunction((startBar) => (window as any).game.scene.getScene('Game').world?.beat.position > (startBar - 1) * 16, bar);
 };
-const FULL = ['drums', 'bass', 'lead', 'vocals', 'keys'];
+const FULL = ['drums', 'rhythm', 'bass', 'lead', 'vocals', 'keys'];
 /** Nobody can hurt us, so the pictures show what they are meant to. */
 const beSafe = (page: Page) => inGame(page, (scene) => void Object.defineProperty(scene.world.stage, 'safeSeconds', { get: () => 0.01, set: () => {} }));
 
@@ -102,6 +102,24 @@ test('every part of the song can be drawn', async ({ page }) => {
       await page.waitForTimeout(700);
     }
     await page.mouse.up();
+  }
+});
+
+test('the reviewer lets the horns slip out as he is won over', async ({ page }) => {
+  await jumpTo(page, 80, FULL);
+  await beSafe(page);
+  await expect.poll(() => inGame(page, (scene) => scene.world.enemies[0]?.x ?? 9999), { timeout: 10_000 }).toBeLessThan(860);
+  for (const stars of [2, 3, 4]) {
+    await inGame(page, (scene) => {
+      const { world } = scene;
+      const [boss] = world.enemies;
+      const quarter = boss.maxHealth / 4;
+      const damage = boss.health - (Math.ceil(boss.health / quarter) - 1) * quarter + 1;
+      world.shoot({ kind: 'bullet', x: boss.x, y: boss.y, vx: 0, vy: 0, radius: 5, damage });
+    });
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: `test-results/swayed-${stars}.png` });
+    await page.waitForTimeout(1500);
   }
 });
 

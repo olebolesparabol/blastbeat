@@ -36,6 +36,6 @@ describe('the song', () => {
   it('gives every member something to do in the chorus', () => {
     const start = SECTION_STARTS[2] * 16;
     const members = new Set(song.slice(start, start + 128).flatMap(({ notes }) => notes.map(({ member }) => member)));
-    expect([...members].sort()).toEqual(['bass', 'drums', 'keys', 'lead', 'vocals']);
+    expect([...members].sort()).toEqual(['bass', 'drums', 'keys', 'lead', 'rhythm', 'vocals']);
   });
 });

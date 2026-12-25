@@ -1,5 +1,5 @@
 /** The band. Drums are always there, and keys are a bonus. */
-export type Member = 'drums' | 'bass' | 'lead' | 'vocals' | 'keys';
+export type Member = 'drums' | 'rhythm' | 'bass' | 'lead' | 'vocals' | 'keys';
 
 export interface Thing {
   id: number;
@@ -16,7 +16,7 @@ export interface Moving extends Thing {
 
 /** What the band fires. */
 export type Shot =
-  | (Moving & { kind: 'bullet'; damage: number })
+  | (Moving & { kind: 'bullet' | 'chop'; damage: number })
   /** `steps` is the beats left before it goes off, in sixteenth notes. */
   | (Moving & { kind: 'grenade'; damage: number; steps: number })
   | (Moving & { kind: 'homing'; damage: number });
@@ -97,7 +97,9 @@ export type GameEvent =
   | { type: 'boom'; x: number; y: number }
   | { type: 'solo' }
   | { type: 'scream' }
-  | { type: 'enemyHit'; x: number; y: number }
+  | { type: 'enemyHit'; kind: Enemy['kind'] }
+  /** The reviewer was pushed to give one more star. He is starting to like it. */
+  | { type: 'swayed'; stars: number }
   | { type: 'converted'; enemy: Enemy }
   | { type: 'enemyShot'; kind: Hazard['kind'] }
   | { type: 'rating'; stars: number; quote: string }

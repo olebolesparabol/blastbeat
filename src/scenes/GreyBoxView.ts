@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { laneY, LANE_HEIGHT, starsFor } from '../core/enemies/reviewer';
-import type { Enemy, GameEvent, Member } from '../core/types';
+import type { Enemy, GameEvent, Member, Reviewer } from '../core/types';
 import type { World } from '../core/World';
 import { FIELD } from '../tuning';
 import { MEMBER_LOOKS, THEME } from './theme';
@@ -25,6 +25,9 @@ export class GreyBoxView {
   private booms: { x: number; y: number; age: number }[] = [];
   private screamAge = Infinity;
   private hitAge = Infinity;
+  /** Seconds since the reviewer was last hit, and since he last gave up a star. */
+  private bossHitAge = Infinity;
+  private swayedAge = Infinity;
   private scroll = 0;
 
   constructor(
@@ -37,6 +40,8 @@ export class GreyBoxView {
   handle(event: GameEvent): void {
     if (event.type === 'boom') this.booms.push({ x: event.x, y: event.y, age: 0 });
     if (event.type === 'scream') this.screamAge = 0;
+    if (event.type === 'enemyHit' && event.kind === 'reviewer') this.bossHitAge = 0;
+    if (event.type === 'swayed') this.swayedAge = 0;
     if (event.type === 'fellOff' || event.type === 'encore' || event.type === 'muted') this.hitAge = 0;
     if (event.type === 'converted') {
       const { x, y, radius } = event.enemy;
@@ -48,6 +53,8 @@ export class GreyBoxView {
     this.pen.clear();
     this.lettersUsed = 0;
     this.scroll += seconds * 120;
+    this.bossHitAge += seconds;
+    this.swayedAge += seconds;
     this.drawBackground();
     this.drawConverts(seconds);
     this.world.enemies.forEach((enemy) => this.drawEnemy(enemy));
@@ -91,9 +98,9 @@ export class GreyBoxView {
     const { pen, world, nod } = this;
     const { x, y, safeSeconds } = world.stage;
     const alpha = safeSeconds > 0 && Math.floor(safeSeconds * 12) % 2 === 0 ? 0.35 : 1;
-    pen.fillStyle(THEME.enemyLight, alpha).fillRect(x - 68, y + 13, 136, 9);
+    pen.fillStyle(THEME.enemyLight, alpha).fillRect(x - 86, y + 13, 150, 9);
     pen.lineStyle(2, THEME.enemy, alpha);
-    for (let i = -60; i < 60; i += 20) {
+    for (let i = -81; i < 59; i += 20) {
       pen.lineBetween(x + i, y + 22, x + i + 10, y + 34);
       pen.lineBetween(x + i + 10, y + 34, x + i + 20, y + 22);
     }
@@ -125,8 +132,9 @@ export class GreyBoxView {
 
   private drawShots(): void {
     const { pen, world } = this;
-    for (const { kind, x, y } of world.shots) {
+    for (const { kind, x, y, vx, vy } of world.shots) {
       if (kind === 'bullet') pen.fillStyle(THEME.laser).fillRect(x - 11, y - 2, 22, 4);
+      else if (kind === 'chop') pen.lineStyle(4, THEME.chop).lineBetween(x - vx * 0.011, y - vy * 0.011, x + vx * 0.011, y + vy * 0.011);
       else if (kind === 'grenade') pen.fillStyle(THEME.bomb).fillCircle(x, y, 8).fillStyle(THEME.spark).fillCircle(x + 3, y - 3, 3);
       else pen.fillStyle(THEME.bomb).fillCircle(x, y, 5).fillRect(x + 3, y - 14, 2, 14);
     }
@@ -157,9 +165,7 @@ export class GreyBoxView {
         for (const lane of enemy.lanes) {
           pen.fillStyle(THEME.gold, 0.08 + nod * 0.12).fillRect(0, laneY(lane) - LANE_HEIGHT / 2 + 8, FIELD.width, LANE_HEIGHT - 16);
         }
-        pen.fillStyle(THEME.enemyLight).fillRect(x - radius, y - radius, radius * 2, radius * 2.2);
-        pen.lineStyle(4, THEME.background).strokeCircle(x - 16, y - 12, 14).strokeCircle(x + 20, y - 12, 14);
-        pen.lineBetween(x - 2, y - 12, x + 6, y - 12).lineBetween(x - 18, y + 26, x + 18, y + 20);
+        this.drawReviewer(enemy);
         const width = 420;
         const left = FIELD.width / 2 - width / 2;
         pen.lineStyle(2, THEME.enemyLight).strokeRect(left, 52, width, 10);
@@ -167,6 +173,37 @@ export class GreyBoxView {
         for (let i = 0; i < 5; i++) this.star(FIELD.width / 2 - 48 + i * 24, 80, 10, i < starsFor(enemy), i < starsFor(enemy) ? THEME.gold : THEME.enemyLight);
       }
     }
+  }
+
+  /** He shakes when he is hit, and the more stars he has given, the less he can hide that he likes it. */
+  private drawReviewer(boss: Reviewer): void {
+    const { pen, nod } = this;
+    const stars = starsFor(boss);
+    const share = Math.max(0, 1 - this.bossHitAge / 0.12);
+    const swayed = Math.max(0, 1 - this.swayedAge / 1.6);
+    const shake = share * 3 + swayed * 7;
+    const x = boss.x + Math.sin(this.scroll * 1.7) * shake;
+    const y = boss.y + Math.cos(this.scroll * 2.3) * shake * 0.6;
+    const { radius } = boss;
+    const bang = nod * (stars - 1) * 4; // The head starts to follow the beat.
+
+    pen.fillStyle(share > 0.5 ? 0xffffff : THEME.enemyLight).fillRect(x - radius, y - radius + bang, radius * 2, radius * 2.2 - bang);
+    pen.lineStyle(4, THEME.background).strokeCircle(x - 16, y - 12 + bang, 14).strokeCircle(x + 20, y - 12 + bang, 14);
+    const smile = (stars - 1) * 5 - 6;
+    pen.lineBetween(x - 2, y - 12 + bang, x + 6, y - 12 + bang);
+    pen.lineBetween(x - 18, y + 24 + bang, x, y + 24 + smile + bang).lineBetween(x, y + 24 + smile + bang, x + 18, y + 22 + bang);
+
+    // The horns shoot up when he forgets himself, and go down again. At four stars he has stopped hiding them.
+    const up = Math.max(Math.min(1, swayed * 3), stars === 4 ? 0.75 : 0);
+    if (up > 0) this.horns(x - radius - 24, y + 50 - up * 70 + bang, 1 + swayed * 0.5);
+  }
+
+  private horns(x: number, y: number, size: number): void {
+    const { pen } = this;
+    pen.fillStyle(THEME.enemyLight);
+    pen.fillRect(x - 13 * size, y - 10 * size, 26 * size, 20 * size).fillRect(x - 9 * size, y + 10 * size, 18 * size, 26 * size);
+    for (const side of [-13, 6]) pen.fillRect(x + side * size, y - 34 * size, 7 * size, 26 * size);
+    pen.lineStyle(2, THEME.background).lineBetween(x - 2 * size, y - 9 * size, x - 2 * size, y + size).lineBetween(x - 11 * size, y + 2 * size, x + 8 * size, y + 2 * size);
   }
 
   private drawHazards(): void {

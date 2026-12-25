@@ -18,7 +18,7 @@ export class Pickups {
   }
 
   onBar(world: World, section: Section, barInSection: number): void {
-    if (section.unlocks) this.unlocked.add(section.unlocks);
+    section.unlocks?.forEach((member) => this.unlocked.add(member));
     if (barInSection % world.tuning.band.barsBetweenOffers === 0) this.offerNow(world);
     // The bonus: only a full band is good enough for the keyboard player.
     const wantsKeys = this.unlocked.has('keys') && world.band.isFull() && !world.band.has('keys');

@@ -20,8 +20,9 @@ Epic, fast, deadpan. Metal is the hero *and* the butt of the joke.
 | Member | Weapon | Job |
 |---|---|---|
 | Drums | Blastbeat machine gun | Always on |
+| Rhythm guitar | Chops that spread to both sides, half as often as the drums | Reaches what isn't straight ahead. Joins first |
 | Bass | Grenades that go off on the beat | Groups |
-| Lead guitar | A solo that cuts through a whole line | Charges by itself. Stop playing to save it |
+| Lead guitar | Storms of tremolo melody, and a solo that cuts through a whole line | Charges by itself. Stop playing to save it |
 | Vocals | The scream | Wipes all enemy shots off the screen |
 | Keyboards (bonus) | Notes that find their own target | Only joins a full band |
 
@@ -43,7 +44,7 @@ It is all in `src/song/structure.ts`.
 Anything else goes on the list below until then.
 
 ## Later, maybe
-Rhythm guitar as a wall of sound. EDM with a build-up and a drop. Lift music as a fog. The metal purist as the last boss.
+EDM with a build-up and a drop. Lift music as a fog. The metal purist as the last boss.
 A cowbell.
 
 ## Where we are

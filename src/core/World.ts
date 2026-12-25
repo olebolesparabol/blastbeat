@@ -4,7 +4,7 @@ import { Band } from './Band';
 import { barOf, Beat, stepInBar } from './Beat';
 import { addJazz, moveJazz, onJazzStep } from './enemies/jazz';
 import { addPopWave, movePop, onPopStep } from './enemies/pop';
-import { addReviewer, moveReviewer, onReviewerStep } from './enemies/reviewer';
+import { addReviewer, moveReviewer, onReviewerStep, starsFor } from './enemies/reviewer';
 import { Pickups } from './Pickups';
 import type { Random } from './random';
 import type { Enemy, GameEvent, Hazard, Member, PlayerInput, Shot, Thing } from './types';
@@ -12,6 +12,7 @@ import { GRAVITY, playBass } from './weapons/bass';
 import { playDrums } from './weapons/drums';
 import { playKeys } from './weapons/keys';
 import { LeadGuitar } from './weapons/lead';
+import { playRhythm } from './weapons/rhythm';
 import { Vocals } from './weapons/vocals';
 
 export type Phase = 'playing' | 'won' | 'gameOver';
@@ -86,6 +87,7 @@ export class World {
     if (step >= 0 && stepInBar(step) === 0) this.onBar(barOf(step));
     if (playing) {
       playDrums(this, step);
+      playRhythm(this, step);
       playBass(this, step);
       playKeys(this, step);
     }
@@ -258,9 +260,13 @@ export class World {
   /** The only place where an enemy loses health. Nobody dies here: they become metal fans. */
   damageEnemy(enemy: Enemy, damage: number): void {
     if (enemy.health <= 0 || enemy.x > FIELD.width + 10) return;
+    const starsBefore = enemy.kind === 'reviewer' ? starsFor(enemy) : 0;
     enemy.health -= damage;
-    this.emit({ type: 'enemyHit', x: enemy.x, y: enemy.y });
-    if (enemy.health > 0) return;
+    this.emit({ type: 'enemyHit', kind: enemy.kind });
+    if (enemy.health > 0) {
+      if (enemy.kind === 'reviewer' && starsFor(enemy) > starsBefore) this.emit({ type: 'swayed', stars: starsFor(enemy) });
+      return;
+    }
     this.enemies = this.enemies.filter((other) => other !== enemy);
     this.fans += this.tuning[enemy.kind].fans * this.band.members.length;
     this.emit({ type: 'converted', enemy: { ...enemy } });

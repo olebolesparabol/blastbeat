@@ -51,6 +51,12 @@ const SOUNDS = {
     { wave: 'sawtooth', from: 1400, to: 90, seconds: 0.4, volume: 0.16 },
     { wave: 'square', from: 200, to: 60, seconds: 0.25, volume: 0.1 },
   ],
+  // A power chord he didn't mean to enjoy.
+  swayed: [
+    { wave: 'sawtooth', from: 147, to: 147, seconds: 0.5, volume: 0.14 },
+    { wave: 'sawtooth', from: 220, to: 220, seconds: 0.5, volume: 0.12 },
+    { wave: 'triangle', from: 587, to: 880, seconds: 0.35, volume: 0.12, after: 0.08 },
+  ],
   leftBand: [{ wave: 'triangle', from: 330, to: 110, seconds: 0.6, volume: 0.16 }],
   muted: [
     { wave: 'sawtooth', from: 900, to: 150, seconds: 0.12, volume: 0.12 },

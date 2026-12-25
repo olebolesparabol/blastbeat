@@ -1,6 +1,6 @@
 import type { Member } from './types';
 
-export const FULL_BAND: readonly Member[] = ['drums', 'bass', 'lead', 'vocals'];
+export const FULL_BAND: readonly Member[] = ['drums', 'rhythm', 'bass', 'lead', 'vocals'];
 
 /** Who is on the stage. This is the health bar, the arsenal and the mix, all in one. */
 export class Band {

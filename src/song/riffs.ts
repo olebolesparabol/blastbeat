@@ -72,10 +72,28 @@ const SOLO: readonly Tune[] = [
   [[0, 19, 6], [6, 20, 2], [8, 23, 8]],
 ];
 
+/** Tremolo picking: one note, as fast as the blastbeat, and then another. The sound of a snowstorm. */
+const storm = (first: number, second: number): Tune =>
+  Array.from({ length: 16 }, (_, step) => [step, step < 8 ? first : second, 1] as const);
+
+const VERSE_TUNE: readonly Tune[] = [
+  storm(7, 7), storm(7, 8), storm(7, 7), storm(5, 3),
+  storm(7, 7), storm(7, 8), storm(10, 8), storm(7, 5),
+  storm(12, 12), storm(10, 8), storm(12, 14), storm(11, 7),
+  storm(15, 14), storm(12, 10), storm(12, 8), storm(11, 14),
+];
+const FINALE_TUNE: readonly Tune[] = [
+  storm(12, 14), storm(15, 14), storm(15, 12), storm(14, 12),
+  storm(12, 10), storm(8, 10), storm(11, 14), storm(11, 7),
+];
+
 const TUNES: Partial<Record<PartName, readonly Tune[]>> = {
+  verse: VERSE_TUNE,
+  // A squeal at the end of every other bar.
+  breakdown: [[], [[10, 19, 5]]],
   chorus: CHORUS_TUNE,
   solo: SOLO,
-  finale: [...Array<Tune>(8).fill([]), ...CHORUS_TUNE],
+  finale: [...FINALE_TUNE, ...CHORUS_TUNE],
 };
 
 /** "G" is a growl, "S" a scream, held by "-". */
@@ -202,7 +220,7 @@ export function notesAt(songStep: number): Note[] {
   if (symbol !== '-' && symbol !== '.') {
     const steps = heldFrom(guitar, index);
     const pitch = symbol === 'x' ? 0 : pitchOf(root);
-    notes.push({ member: 'lead', instrument: isPitch(symbol) ? 'chord' : 'chug', midi: LOW_D + pitch, steps });
+    notes.push({ member: 'rhythm', instrument: isPitch(symbol) ? 'chord' : 'chug', midi: LOW_D + pitch, steps });
     // The bass follows the riff an octave below, but leaves the fastest picking to the guitars.
     if (steps > 1 || step % 2 === 0) {
       notes.push({ member: 'bass', instrument: 'bass', midi: LOW_D - 12 + pitch, steps: Math.max(steps, 2) });
@@ -213,7 +231,10 @@ export function notesAt(songStep: number): Note[] {
   for (const [start, pitch, steps] of tunes?.[barInSection % tunes.length] ?? []) {
     if (start !== step) continue;
     notes.push({ member: 'lead', instrument: 'solo', midi: MIDDLE_D + pitch, steps });
-    if (part !== 'solo') notes.push({ member: 'keys', instrument: 'choir', midi: MIDDLE_D + 12 + pitch, steps });
+    if (part === 'solo' || part === 'breakdown') continue;
+    // The choir holds the notes that the guitar only touches.
+    const isStorm = steps === 1;
+    if (!isStorm || step % 8 === 0) notes.push({ member: 'keys', instrument: 'choir', midi: MIDDLE_D + 12 + pitch, steps: isStorm ? 8 : steps });
   }
 
   const words = VOCALS[part]?.join('');

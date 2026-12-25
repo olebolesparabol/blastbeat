@@ -2,7 +2,7 @@ import type { Instrument, Note } from '../song/riffs';
 import type { Member } from '../core/types';
 import { DRUMS, hall, longNoise, pluck, powerChord } from './sounds';
 
-const MEMBERS: readonly Member[] = ['drums', 'bass', 'lead', 'vocals', 'keys'];
+const MEMBERS: readonly Member[] = ['drums', 'rhythm', 'bass', 'lead', 'vocals', 'keys'];
 
 /** One channel on the mixing desk. */
 interface Channel {
@@ -48,7 +48,7 @@ export class BandMixer {
     room.buffer = impulse;
     room.connect(this.master);
 
-    const echo: Record<Member, number> = { drums: 0.1, bass: 0, lead: 0.06, vocals: 0.3, keys: 0.7 };
+    const echo: Record<Member, number> = { drums: 0.1, rhythm: 0.04, bass: 0, lead: 0.22, vocals: 0.3, keys: 0.7 };
     this.channels = Object.fromEntries(
       MEMBERS.map((member) => {
         const input = new GainNode(context);
@@ -67,12 +67,12 @@ export class BandMixer {
     this.groove.connect(this.channels.drums.input);
     this.blast.connect(this.channels.drums.input);
 
-    const { lead, bass, vocals } = this.channels;
+    const { rhythm, lead, bass, vocals } = this.channels;
     this.amps = {
       // The same riff played twice, one in each ear. It is the oldest trick for a wide metal sound.
-      left: this.guitarAmp(lead.input, -0.8, 14, 0.34, 12),
-      right: this.guitarAmp(lead.input, 0.8, 13, 0.34, 12),
-      solo: this.guitarAmp(lead.input, 0.1, 5, 0.4, 2),
+      left: this.guitarAmp(rhythm.input, -0.8, 14, 0.34, 12),
+      right: this.guitarAmp(rhythm.input, 0.8, 13, 0.34, 12),
+      solo: this.guitarAmp(lead.input, 0.1, 5, 0.62, 2),
       bass: this.bassAmp(bass.input),
       throat: this.throat(vocals.input),
     };

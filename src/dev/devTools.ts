@@ -1,12 +1,10 @@
 import Phaser from 'phaser';
-import type { Member } from '../core/types';
 import { GameScene, newGame, TUNING } from '../scenes/GameScene';
 import { SECTION_STARTS, SECTIONS, sectionAt } from '../song/structure';
 import { RANGES } from './sliders';
 import './devTools.css';
 
 type Values = Record<string, Record<string, number>>;
-const FULL_BAND: Member[] = ['drums', 'bass', 'lead', 'vocals'];
 
 /** The director's tools: F leaves a note about this very moment, and T shows the sliders. */
 export function startDevTools(game: Phaser.Game): void {
@@ -140,7 +138,8 @@ class DevTools {
     jump.addEventListener('change', () => {
       if (jump.value === '') return;
       const bar = Number(jump.value);
-      const members = FULL_BAND.slice(0, 1 + SECTION_STARTS.filter((start) => start < bar).length);
+      const found = SECTIONS.filter((_, i) => SECTION_STARTS[i] < bar).flatMap(({ unlocks }) => unlocks ?? []);
+      const members = ['drums' as const, ...found.filter((member) => member !== 'keys')];
       for (const name of ['Menu', 'Pause', 'End']) this.game.scene.stop(name);
       this.game.scene.start('Game', newGame({ bar, members }));
       jump.value = '';

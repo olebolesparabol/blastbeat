@@ -7,7 +7,7 @@ import { BandMixer } from './BandMixer';
 
 /** How far ahead notes are planned, in seconds. Longer than the slowest frame we expect. */
 const LOOK_AHEAD = 0.12;
-const MEMBERS: readonly Member[] = ['drums', 'bass', 'lead', 'vocals', 'keys'];
+const MEMBERS: readonly Member[] = ['drums', 'rhythm', 'bass', 'lead', 'vocals', 'keys'];
 
 /**
  * Plays the song along with the world. Frames are too uneven to keep a beat, so each frame plans the next few
