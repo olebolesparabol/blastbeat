@@ -9,6 +9,6 @@
   "pop": { "health": 5, "moveDistance": 56, "bulletSpeed": 260, "barsBetweenShots": 1, "fans": 1 },
   "jazz": { "health": 26, "bulletSpeed": 290, "shotsPerBar": 3, "staysBars": 8, "fans": 5 },
   "reviewer": { "health": 700, "starSpeed": 360, "pageSpeed": 150, "pageHealth": 6, "spreadSpeed": 240, "fans": 100 },
-  "music": { "beatsPerMinute": 180, "volume": 0.5 },
+  "music": { "beatsPerMinute": 180, "volume": 0.7 },
   "effects": { "shake": 1 }
 }

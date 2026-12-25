@@ -33,8 +33,8 @@ export class BandMixer {
     private readonly context: BaseAudioContext,
     output: AudioNode,
   ) {
-    const compressor = new DynamicsCompressorNode(context, { threshold: -16, knee: 8, ratio: 4, attack: 0.004, release: 0.14 });
-    this.master = new GainNode(context, { gain: 0.8 });
+    const compressor = new DynamicsCompressorNode(context, { threshold: -9, knee: 8, ratio: 3, attack: 0.004, release: 0.14 });
+    this.master = new GainNode(context, { gain: 0.5 });
     this.volume = new GainNode(context);
     // A last safety net, so the loudest moments round off and don't crackle.
     const limiter = new WaveShaperNode(context, { curve: ceiling() });
@@ -60,6 +60,8 @@ export class BandMixer {
       }),
     ) as Record<Member, Channel>;
 
+    // Alone, the drummer should sound alone. The band is what makes it big.
+    this.channels.drums.input.gain.value = 0.8;
     this.groove = new GainNode(context);
     this.blast = new GainNode(context, { gain: 0 });
     this.groove.connect(this.channels.drums.input);
@@ -179,7 +181,7 @@ export class BandMixer {
       new BiquadFilterNode(context, { type: 'highpass', frequency: 38 }),
       new BiquadFilterNode(context, { type: 'lowshelf', frequency: 140, gain: 5 }),
       new BiquadFilterNode(context, { type: 'lowpass', frequency: 1500 }),
-      new GainNode(context, { gain: 0.42 }),
+      new GainNode(context, { gain: 0.32 }),
       output,
     );
     return input;
