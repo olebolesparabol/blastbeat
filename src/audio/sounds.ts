@@ -29,17 +29,25 @@ function hiss(): (input: number) => number {
   };
 }
 
+/** What the hand does while the string rings. */
+export type Damping = 'open' | 'muted' | 'thud';
+/** How much is left after each round, and how bright the pick is. */
+const DAMPING: Record<Damping, { keep: number; softness: number }> = {
+  open: { keep: 0.9965, softness: 0.75 },
+  muted: { keep: 0.955, softness: 0.35 },
+  thud: { keep: 0.975, softness: 0.2 },
+};
+
 /**
  * A plucked string (the Karplus-Strong method): a burst of noise goes round and round in a loop as long as one
  * wave of the note, and loses a little each time, just as a real string does. A muted string loses much more.
  */
-export function pluck(rate: number, midi: number, seconds: number, muted: boolean): Samples {
+export function pluck(rate: number, midi: number, seconds: number, damping: Damping): Samples {
   const frequency = 440 * 2 ** ((midi - 69) / 12);
   const loop = rate / frequency - 0.5; // The averaging below delays by half a sample.
   const whole = Math.floor(loop);
   const part = loop - whole;
-  const keep = muted ? 0.955 : 0.9965;
-  const softness = muted ? 0.35 : 0.75;
+  const { keep, softness } = DAMPING[damping];
 
   const samples: Samples = new Float32Array(Math.floor(rate * seconds));
   let smooth = 0;
@@ -57,9 +65,9 @@ export function pluck(rate: number, midi: number, seconds: number, muted: boolea
 }
 
 /** Root, fifth and octave (or a tritone instead of the fifth, when it has to sound evil), which is all a metal chord needs. Any more turns to mud once it is distorted. */
-export function powerChord(rate: number, midi: number, muted: boolean, fifth: number): Samples {
-  const seconds = muted ? 0.4 : 2.8;
-  const strings = [0, fifth, 12].map((interval) => pluck(rate, midi + interval, seconds, muted));
+export function powerChord(rate: number, midi: number, damping: Damping, fifth: number): Samples {
+  const seconds = damping === 'open' ? 2.8 : 0.4;
+  const strings = [0, fifth, 12].map((interval) => pluck(rate, midi + interval, seconds, damping));
   return strings[0].map((sample, i) => (sample + strings[1][i] * 0.8 + strings[2][i] * 0.55) * 0.5);
 }
 
@@ -198,7 +206,7 @@ export const CLUB_DRUMS = {
 
 /** A double bass: a thick, soft string, with the thump of a finger on wood. */
 export function upright(rate: number, midi: number): Samples {
-  const string = pluck(rate, midi, 1, false);
+  const string = pluck(rate, midi, 1, 'open');
   let soft = 0;
   let round = 0;
   return string.map((sample, i) => {

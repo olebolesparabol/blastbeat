@@ -1,7 +1,7 @@
 import type { Instrument, Note } from '../song/Song';
 import type { Member } from '../core/types';
 import { CHORDS, type Chord } from '../song/chords';
-import { bell, CLUB, CLUB_DRUMS, DRUMS, hall, longNoise, organ, piano, pluck, powerChord, superSaw, synthPluck, trumpet, upright } from './sounds';
+import { bell, CLUB, CLUB_DRUMS, DRUMS, hall, longNoise, organ, piano, pluck, powerChord, superSaw, synthPluck, trumpet, upright, type Damping } from './sounds';
 
 const MEMBERS: readonly Member[] = ['drums', 'rhythm', 'bass', 'lead', 'vocals', 'keys'];
 
@@ -25,7 +25,7 @@ export class BandMixer {
   private readonly channels: Record<Member, Channel>;
   private readonly slow: GainNode;
   private readonly fast: GainNode;
-  private readonly amps: { left: GainNode; right: GainNode; bass: GainNode; solo: GainNode; harmony: GainNode; throat: GainNode };
+  private readonly amps: { left: GainNode; right: GainNode; bass: GainNode; solo: GainNode; harmony: GainNode; throat: GainNode; thud: GainNode };
   /** Dips the rhythm guitar where the keyboards live, but only while there is a keyboard player. */
   private readonly makeRoom: BiquadFilterNode;
   /** The music that was here first. */
@@ -84,6 +84,7 @@ export class BandMixer {
       harmony: this.guitarAmp(lead.input, -0.35, 5, 0.38, 2),
       bass: this.bassAmp(bass.input),
       throat: this.throat(vocals.input),
+      thud: this.thudAmp(rhythm.input),
     };
     this.noise = this.toBuffer(longNoise(context.sampleRate));
   }
@@ -120,8 +121,8 @@ export class BandMixer {
 
   /** Makes the strings in advance, so nothing has to be worked out in the middle of the song. */
   warmUp(notes: readonly Note[]): void {
-    for (const { instrument, midi, chord, flatFifth } of notes) {
-      if (instrument === 'chord' || instrument === 'chug') ['left', 'right'].forEach((side) => this.guitar(midi, instrument === 'chug', side, flatFifth));
+    for (const { instrument, midi, chord, flatFifth, heft = 0 } of notes) {
+      if (instrument === 'chord' || instrument === 'chug') ['left', 'right'].forEach((side) => this.guitar(midi, dampingOf(instrument, heft), side, flatFifth));
       if (instrument === 'bass') this.bassString(midi);
       if (instrument === 'bells') this.bell(midi);
       if (instrument === 'pluck') this.synth(midi);
@@ -134,14 +135,15 @@ export class BandMixer {
   }
 
   /** `time` is on the audio clock, and `seconds` is how long the note lasts. */
-  play({ instrument, midi, when, soft, chord, flatFifth }: Note, time: number, seconds: number): void {
+  play({ instrument, midi, when, soft, chord, flatFifth, heft = 0 }: Note, time: number, seconds: number): void {
     switch (instrument) {
       case 'chord':
       case 'chug': {
-        const muted = instrument === 'chug';
-        const length = muted ? Math.min(seconds, 0.12) : seconds;
-        this.sample(this.guitar(midi, muted, 'left', flatFifth), this.amps.left, time, length, 0.9);
-        this.sample(this.guitar(midi, muted, 'right', flatFifth), this.amps.right, time + 0.007, length, 0.9);
+        const damping = dampingOf(instrument, heft);
+        const length = damping === 'open' ? seconds : Math.min(seconds, damping === 'thud' ? 0.1 : 0.12);
+        this.sample(this.guitar(midi, damping, 'left', flatFifth), this.amps.left, time, length, 0.9);
+        this.sample(this.guitar(midi, damping, 'right', flatFifth), this.amps.right, time + 0.007, length, 0.9);
+        if (heft > 0) this.sample(this.guitar(midi, 'thud', 'left', flatFifth), this.amps.thud, time, Math.min(seconds, instrument === 'chug' ? 0.095 : 0.22), heft);
         break;
       }
       case 'bass':
@@ -229,6 +231,24 @@ export class BandMixer {
       new BiquadFilterNode(context, { type: 'lowpass', frequency: 5000, Q: 0.6 }),
       new StereoPannerNode(context, { pan }),
       new GainNode(context, { gain: level }),
+      output,
+    );
+    return input;
+  }
+
+  /** The big speaker cabinet in the middle that you feel in your chest. It only gets the bottom of the guitar. */
+  private thudAmp(output: AudioNode): GainNode {
+    const { context } = this;
+    const input = new GainNode(context);
+    this.chain(
+      input,
+      new BiquadFilterNode(context, { type: 'lowpass', frequency: 230, Q: 0.9 }),
+      new GainNode(context, { gain: 3.2 }),
+      new WaveShaperNode(context, { curve: overload(), oversample: '2x' }),
+      new BiquadFilterNode(context, { type: 'highpass', frequency: 48 }),
+      new BiquadFilterNode(context, { type: 'peaking', frequency: 105, Q: 0.9, gain: 5 }),
+      new BiquadFilterNode(context, { type: 'lowpass', frequency: 420 }),
+      new GainNode(context, { gain: 0.34 }),
       output,
     );
     return input;
@@ -395,10 +415,10 @@ export class BandMixer {
 
   // Buffers, each made once.
 
-  private guitar = (midi: number, muted: boolean, side: string, flatFifth = false): AudioBuffer =>
-    this.once(`guitar ${midi} ${muted} ${side} ${flatFifth}`, () => powerChord(this.context.sampleRate, midi, muted, flatFifth ? 6 : 7));
+  private guitar = (midi: number, damping: Damping, side: string, flatFifth = false): AudioBuffer =>
+    this.once(`guitar ${midi} ${damping} ${side} ${flatFifth}`, () => powerChord(this.context.sampleRate, midi, damping, flatFifth ? 6 : 7));
   private bassString = (midi: number): AudioBuffer =>
-    this.once(`bass ${midi}`, () => pluck(this.context.sampleRate, midi, 2, false));
+    this.once(`bass ${midi}`, () => pluck(this.context.sampleRate, midi, 2, 'open'));
   private bell = (midi: number): AudioBuffer => this.once(`bell ${midi}`, () => bell(this.context.sampleRate, midi));
   private synth = (midi: number): AudioBuffer => this.once(`synth ${midi}`, () => synthPluck(this.context.sampleRate, midi));
   private tuned = (name: keyof typeof TUNED, midi: number): AudioBuffer => this.once(`${name} ${midi}`, () => TUNED[name](this.context.sampleRate, midi));
@@ -421,6 +441,9 @@ export class BandMixer {
   }
 }
 
+/** The heavier the riff, the deeper the hand digs into the strings. */
+const dampingOf = (instrument: Instrument, heft: number): Damping => (instrument === 'chord' ? 'open' : heft >= 0.4 ? 'thud' : 'muted');
+
 /** Instruments with one sound for each note. */
 const TUNED = { organ, piano, trumpet, upright };
 
@@ -430,7 +453,7 @@ const DRUM_MIX: Record<Extract<Instrument, keyof typeof DRUMS>, number> = {
   tom: 0.75,
   hat: 0.22,
   crash: 0.3,
-  china: 0.26,
+  china: 0.5,
   sticks: 0.6,
 };
 

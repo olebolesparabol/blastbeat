@@ -29,6 +29,8 @@ export interface Note {
   chord?: Chord;
   /** Power chords only: the evil kind, with a tritone. */
   flatFifth?: boolean;
+  /** Rhythm guitar only: how much it thuds, from 0 to 1. */
+  heft?: number;
 }
 
 /** One tune note: the step it starts on, half notes above a D, and how many steps it lasts. */
@@ -42,6 +44,8 @@ export interface DrumBeat {
   fastSnare: readonly number[];
   /** Cymbals and toms carry on no matter what the feet do. */
   rest: Partial<Record<'hat' | 'crash' | 'tom' | 'china', readonly number[]>>;
+  /** Every kick of the double pedal is as loud as the next, like a machine. */
+  even?: boolean;
 }
 
 /** One part of a song. Lists that are shorter than the part start over. */
@@ -59,7 +63,9 @@ export interface Part {
   sung?: (bar: number) => boolean;
   /** "G" is a growl, "S" a scream, held by "-". */
   vocals?: readonly string[];
-  drums: DrumBeat;
+  drums: readonly DrumBeat[];
+  /** How much the riff thuds in each bar, from 0 to 1. */
+  heft?: (bar: number) => number;
 }
 
 /** Where in the song we are. */
@@ -121,9 +127,11 @@ function drumsAt(song: Song, { part, bar, step }: Place, bars: number): Note[] {
     hit('kick', pulse.filter((i) => i % 2 === 1), { when: 'fast', soft: true });
     return notes;
   }
-  const { kick, snare, fastSnare, rest } = part.drums;
+  const { kick, snare, fastSnare, rest, even = false } = part.drums[bar % part.drums.length];
   hit('kick', kick);
-  hit('kick', pulse.filter((i) => !kick.includes(i)), { when: 'fast', soft: true });
+  // Where the snare falls, the kick stays below it.
+  hit('kick', pulse.filter((i) => !kick.includes(i) && !(even && !fastSnare.includes(i))), { when: 'fast', soft: true });
+  if (even) hit('kick', pulse.filter((i) => !kick.includes(i) && !fastSnare.includes(i)), { when: 'fast' });
   hit('snare', snare, { when: 'slow' });
   hit('snare', fastSnare, { when: 'fast' });
   hit('hat', rest.hat);
@@ -140,7 +148,8 @@ function guitarsAt({ part, bar, step, chord }: Place): Note[] {
   if (symbol === 'R' || symbol === 'o') {
     const steps = heldFrom(riff, step);
     const midi = LOW_D + rootOf(chord);
-    notes.push({ member: 'rhythm', instrument: symbol === 'R' ? 'chord' : 'chug', midi, steps, ...(hasFlatFifth(chord) && { flatFifth: true }) });
+    const heft = part.heft?.(bar);
+    notes.push({ member: 'rhythm', instrument: symbol === 'R' ? 'chord' : 'chug', midi, steps, ...(hasFlatFifth(chord) && { flatFifth: true }), ...(heft && { heft }) });
     // The bass follows the riff an octave below, but leaves the fastest picking to the guitar.
     if (symbol === 'R' || step % 2 === 0) notes.push({ member: 'bass', instrument: 'bass', midi: midi - 12 < LOWEST_BASS ? midi : midi - 12, steps: Math.max(steps, 2) });
   }

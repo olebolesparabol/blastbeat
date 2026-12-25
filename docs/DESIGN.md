@@ -39,7 +39,7 @@ enemy: **small** ones who come in numbers, a **tank** who takes a beating, a **t
 | Tank | The bass pusher: a guy behind a huge soundbox. Two bars of build-up, and then the drop | A bear with a double bass. His notes bounce across the floor | A huge guy in even bigger trousers |
 | Troublemaker | The hype man: all others dance and shoot twice as much. Hides behind the crowd | A crooner who blows kisses. Whoever is hit stops playing. Win him over, and everyone sobers up | A clean singer who heals in the chorus |
 | Boss | The DJ, who only presses Play | Don Whiskers, big band leader and mob boss: fedora, pinstripes, and a trumpet he holds like a tommy gun. Very vain, and bald under the hat | The critic |
-| Our song | Melodic, full of arpeggios | Heavy and swinging, all about the guitar solo | Blastbeats and atmospheric black metal |
+| Our song | Melodic, full of arpeggios | All about the guitar solo. Begins as a heavy shuffle and ends as a march in 6/8 | Blastbeats and atmospheric black metal |
 | Chords | From Japan: Komuro, the royal road, Marunouchi | The classic 2-5-1, in major and in minor | |
 | Status | **Built** | **Built** | Not started. The critic is drawn, and his fight is built |
 
@@ -53,6 +53,9 @@ stage at the end, and no encores used.
 **Level 2 has its own feel.** It is slower and it swings, so there are fewer shots, and each of them hits harder (`power` in `tuning.json`). In the
 guitar solos of the song, the solo charges twice as fast. Level 1 is mostly about moving up and down. Here the bear's notes bounce, and Don
 Whiskers' brass section comes from above and below, so you have to move sideways as well. When he looks in his mirror, he takes double damage.
+
+**The song goes from swing to metal.** The riff moves from a shuffle to "duuh d d d d", the drums end in a straight "d d d tsch d d", and the
+guitar thuds more and more (`heft` in `src/song/jazzSong.ts`). At the end there are strings, bells and the first tune again, slow and wide.
 
 The level is the song: `src/levels/` and `src/song/`, one file for each level.
 
