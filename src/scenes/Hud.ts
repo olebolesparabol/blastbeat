@@ -1,14 +1,25 @@
 import Phaser from 'phaser';
-import { starsFor } from '../core/enemies/reviewer';
-import type { GameEvent, Member } from '../core/types';
+import { isBoss, moodOf } from '../core/enemies/boss';
+import { DJ_LAST_QUOTE } from '../core/enemies/dj';
+import type { Boss, Enemy, GameEvent, Member } from '../core/types';
 import type { World } from '../core/World';
 import { addLine, addText, MEMBER_NAMES, THEME } from './theme';
 import { SCREEN } from './view/screen';
 
 const LINE_UP: readonly Member[] = ['drums', 'rhythm', 'bass', 'lead', 'vocals', 'keys'];
 
-/** What slips out when he gives up a star, by how many he is at. */
-const SWAYED: Record<number, string> = { 2: 'Were those horns?', 3: 'Did he just smile?', 4: 'He is headbanging!' };
+/** What you notice as a boss loses his grip, by his mood. */
+const SWAYED: Record<Boss['kind'], Record<number, string>> = {
+  dj: { 2: 'He only pressed Play!', 3: 'He has no idea what those do!', 4: 'It isn’t even plugged in!' },
+  reviewer: { 2: 'Were those horns?', 3: 'Did he just smile?', 4: 'He is headbanging!' },
+};
+
+/** A few words the first time someone shows up. The bosses don't need any. */
+const INTRODUCTIONS: Partial<Record<Enemy['kind'], [name: string, tip: string]>> = {
+  pop: ['K-pop fans', 'They light up just before they shoot'],
+  sub: ['Bass pusher', 'Get out of the way before the drop'],
+  hype: ['Hype man', 'He speeds up all the others. Get him first'],
+};
 
 /** The score, the band as a health bar, the charges, and the big messages. */
 export class Hud {
@@ -52,8 +63,13 @@ export class Hud {
     if (event.type === 'leftBand') this.say(`${name} left the band`, 'Creative differences', 1.8);
     if (event.type === 'muted') this.say(`${name} won't play`, 'That review hurt', 1.8);
     if (event.type === 'encore') this.say('Encore!', 'The drummer was hit, and that cost you an encore', 2.2);
-    if (event.type === 'swayed') this.say(SWAYED[event.stars] ?? '', '', 1.8);
-    if (event.type === 'rating') this.say(event.quote, '', 2.2);
+    if (event.type === 'introduced') {
+      const [title, tip] = INTRODUCTIONS[event.kind] ?? [];
+      if (title && tip) this.say(title, tip, 2.8);
+    }
+    if (event.type === 'won') this.say(DJ_LAST_QUOTE, '', 3);
+    if (event.type === 'swayed') this.say(SWAYED[event.kind][event.mood] ?? '', '', 1.8);
+    if (event.type === 'says') this.say(event.quote, '', 2.2);
   }
 
   draw(seconds: number): void {
@@ -80,10 +96,10 @@ export class Hud {
   }
 
   private drawBoss(): void {
-    const boss = this.world.enemies.find((enemy) => enemy.kind === 'reviewer');
+    const boss = this.world.enemies.find(isBoss);
     this.stars.forEach((star, i) => {
-      star.setVisible(boss !== undefined);
-      if (boss) star.setFrame(i < starsFor(boss) ? 'star-small' : 'star-small-empty');
+      star.setVisible(boss?.kind === 'reviewer');
+      if (boss) star.setFrame(i < moodOf(boss) ? 'star-small' : 'star-small-empty');
     });
     if (!boss) return;
     const left = SCREEN.width / 2 - 90;

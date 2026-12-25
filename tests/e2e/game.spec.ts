@@ -101,12 +101,12 @@ test('a right click screams', async ({ page }) => {
 });
 
 test('every part of the song can be drawn', async ({ page }) => {
-  test.setTimeout(60_000);
-  for (const [name, bar, wait] of [['jazz', 56, 5000], ['solo', 64, 5200], ['reviewer', 80, 4300]] as const) {
+  test.setTimeout(90_000);
+  for (const [name, bar, wait] of [['subwoofer', 16, 5200], ['hype', 32, 4200], ['breakdown', 56, 4300], ['solo', 64, 5200]] as const) {
     await jumpTo(page, bar, FULL);
     await beSafe(page);
-    await page.mouse.move(260, 200);
-    if (name !== 'jazz') await page.mouse.down();
+    await page.mouse.move(300, 200);
+    if (name === 'solo') await page.mouse.down();
     await page.waitForTimeout(wait);
     for (const shot of [1, 2, 3]) {
       await page.screenshot({ path: `test-results/${name}-${shot}.png` });
@@ -116,22 +116,33 @@ test('every part of the song can be drawn', async ({ page }) => {
   }
 });
 
-test('the reviewer lets the horns slip out as he is won over', async ({ page }) => {
+test('the DJ is found out, one mood at a time, and the critic has the last word', async ({ page }) => {
+  test.setTimeout(90_000);
   await jumpTo(page, 80, FULL);
   await beSafe(page);
-  await expect.poll(() => inGame(page, (scene) => scene.world.enemies[0]?.x ?? 9999), { timeout: 10_000 }).toBeLessThan(860);
-  for (const stars of [2, 3, 4]) {
+  await expect.poll(() => inGame(page, (scene) => scene.world.enemies[0]?.x ?? 9999), { timeout: 10_000 }).toBeLessThan(870);
+  await page.waitForTimeout(1500);
+  for (const shot of [1, 2, 3]) {
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `test-results/dj-${shot}.png` });
+  }
+  for (const mood of [2, 3, 4, 5]) {
     await inGame(page, (scene) => {
       const { world } = scene;
-      const [boss] = world.enemies;
+      const boss = world.enemies.find((enemy: any) => enemy.kind === 'dj');
       const quarter = boss.maxHealth / 4;
       const damage = boss.health - (Math.ceil(boss.health / quarter) - 1) * quarter + 1;
       world.shoot({ kind: 'bullet', x: boss.x, y: boss.y, vx: 0, vy: 0, radius: 5, damage });
     });
-    await page.waitForTimeout(250);
-    await page.screenshot({ path: `test-results/swayed-${stars}.png` });
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(mood === 5 ? 1300 : 300);
+    await page.screenshot({ path: `test-results/dj-mood-${mood}.png` });
+    if (mood < 5) await page.waitForTimeout(2200);
   }
+  await sceneIsActive(page, 'End');
+  await page.waitForTimeout(2300);
+  await page.screenshot({ path: 'test-results/review.png' });
+  await page.keyboard.press('Space');
+  await sceneIsActive(page, 'Game');
 });
 
 test('pausing freezes the song, and it goes on from the same place', async ({ page }) => {
@@ -147,26 +158,17 @@ test('pausing freezes the song, and it goes on from the same place', async ({ pa
   await expect.poll(position).toBeGreaterThan(before);
 });
 
-test('beating the reviewer, and losing the last encore, both lead to the end and back', async ({ page }) => {
-  await jumpTo(page, 80, FULL);
-  await beSafe(page);
-  await expect.poll(() => inGame(page, (scene) => scene.world.enemies[0]?.x ?? 9999), { timeout: 10_000 }).toBeLessThan(900);
-  await inGame(page, (scene) => scene.world.damageEnemy(scene.world.enemies[0], 9999));
-  await inGame(page, (scene) => scene.time.delayedCall(100, () => scene.scene.start('End', { won: true, fans: scene.world.fans })));
-  await sceneIsActive(page, 'End');
-  await page.waitForTimeout(900);
-  await page.screenshot({ path: 'test-results/won.png' });
-  await page.keyboard.press('Space');
-  await sceneIsActive(page, 'Game');
-
+test('losing the last encore ends the show, and then it can start again', async ({ page }) => {
   await inGame(page, (scene) => {
     const { world } = scene;
     world.encores = 0;
-    world.addHazard({ kind: 'plink', x: world.stage.x + 34, y: world.stage.y, vx: 0, vy: 0, radius: 9 });
+    world.addHazard({ kind: 'plink', x: world.stage.x, y: world.stage.y, vx: 0, vy: 0, radius: 9 });
   });
   await sceneIsActive(page, 'End');
   await page.waitForTimeout(900);
   await page.screenshot({ path: 'test-results/game-over.png' });
+  await page.keyboard.press('Space');
+  await sceneIsActive(page, 'Game');
 });
 
 test('the music stays in time with the game', async ({ page }) => {

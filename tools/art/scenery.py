@@ -146,3 +146,100 @@ def logo(seed=5):
         image.paste(SHADES[0] + (255,), (dx, dy), mask)
     image.paste(W + (255,), (0, 0), mask)
     return image
+
+
+# The festival. Dark on purpose: the band's guests are colourful enough, and must be easy to see.
+NIGHT = [(16, 11, 32), (27, 17, 50), (41, 23, 70)]
+BULBS = [(255, 106, 213), (92, 225, 255), (183, 140, 255), (255, 214, 120)]
+
+
+def bulbs(d, points, every=3):
+    for i, point in enumerate(points):
+        if i % every == 0:
+            d.point(point, fill=BULBS[(i // every) % len(BULBS)])
+
+
+def fairground(height=130):
+    """Far away: a big wheel, tents, and a stage with its lights on."""
+    image = Image.new("RGBA", (WIDTH, height), (0, 0, 0, 0))
+    d = ImageDraw.Draw(image)
+    base, colour, line = height - 20, NIGHT[2], (70, 40, 108)
+    d.rectangle([0, base, WIDTH, height], fill=colour)
+    # The wheel.
+    x, y, r = 92, base - 52, 44
+    d.line([(x, y), (x - 20, base)], fill=line, width=2)
+    d.line([(x, y), (x + 20, base)], fill=line, width=2)
+    for k in range(12):
+        a = k / 12 * 2 * math.pi
+        edge = (x + math.cos(a) * r, y + math.sin(a) * r)
+        d.line([(x, y), edge], fill=line)
+        d.rectangle([edge[0] - 3, edge[1], edge[0] + 3, edge[1] + 5], fill=BULBS[k % 3])
+    d.ellipse([x - r, y - r, x + r, y + r], outline=line, width=2)
+    bulbs(d, [(x + math.cos(a / 60 * math.pi) * r, y + math.sin(a / 60 * math.pi) * r) for a in range(120)], 4)
+    # Tents.
+    for left, wide, tall in ((160, 46, 34), (212, 34, 26), (430, 42, 32)):
+        d.polygon([(left, base), (left + wide / 2, base - tall), (left + wide, base)], fill=(58, 32, 92))
+        for k in range(4):
+            d.line([(left + wide / 2, base - tall), (left + wide * (k + 0.5) / 4, base)], fill=line)
+        d.line([(left + wide / 2, base - tall), (left + wide / 2, base - tall - 7)], fill=line)
+        d.rectangle([left + wide / 2, base - tall - 8, left + wide / 2 + 6, base - tall - 5], fill=BULBS[0])
+        bulbs(d, [(left + k, base - tall * (1 - abs(k - wide / 2) / (wide / 2))) for k in range(wide)], 4)
+    # The main stage, with towers of speakers.
+    left, right, top = 270, 410, base - 74
+    d.rectangle([left, top, right, base], fill=(30, 18, 54))
+    d.rectangle([left + 14, top + 14, right - 14, base - 16], fill=(84, 44, 128))
+    for k in range(left + 18, right - 16, 7):
+        tall = 8 + (k * 13) % 28
+        d.rectangle([k, base - 18 - tall, k + 4, base - 18], fill=BULBS[(k // 7) % 3])
+    for side in (left - 14, right + 2):
+        d.rectangle([side, top + 16, side + 12, base], fill=(38, 24, 64))
+        for k in range(5):
+            d.ellipse([side + 2, top + 20 + k * 11, side + 10, top + 28 + k * 11], fill=(20, 12, 36), outline=line)
+    for k in range(left, right, 10):
+        d.line([(k, top), (k + 5, top - 7), (k + 10, top)], fill=line)
+        d.point((k + 5, top + 3), fill=BULBS[(k // 10) % 4])
+    d.line([(left, top - 7), (right, top - 7)], fill=line)
+    return image
+
+
+def crowd(seed, count, size, height, colour, rim):
+    """Backs of heads, hands in the air, and a phone here and there."""
+    rnd = random.Random(seed)
+    image = Image.new("RGBA", (WIDTH, height), (0, 0, 0, 0))
+    d = ImageDraw.Draw(image)
+    d.rectangle([0, height - int(size * 1.6), WIDTH, height], fill=colour)
+    people = sorted(
+        (rnd.randrange(WIDTH), rnd.uniform(0, size * 1.2), rnd.random(), rnd.randrange(4)) for _ in range(count)
+    )
+    for x, lift, mood, bulb in people:
+        for cx in (x - WIDTH, x, x + WIDTH):
+            y = height - size * 2.1 - lift
+            d.ellipse([cx - size * 0.55, y, cx + size * 0.55, y + size * 1.2], fill=colour)
+            d.arc([cx - size * 0.55, y, cx + size * 0.55, y + size * 1.2], 190, 350, fill=rim)
+            d.rectangle([cx - size, y + size * 1.1, cx + size, height], fill=colour)
+            if mood < 0.55:
+                for side in (-1, 1) if mood < 0.25 else (1,):
+                    hand = (cx + side * size * 1.15, y - size * (0.8 + mood))
+                    d.line([(cx + side * size * 0.8, y + size * 1.3), hand], fill=colour, width=max(2, int(size / 3)))
+                    if mood > 0.35:
+                        d.rectangle([hand[0] - 1, hand[1] - 4, hand[0] + 1, hand[1]], fill=BULBS[bulb])
+    return image
+
+
+def backdrop():
+    """All the strips in one picture, one below the other. The shader knows where each one begins (see backdrop.frag.ts)."""
+    strips = [
+        hills(),
+        forest(3, 46, 34, 70, 92, SHADES[1], SHADES[3]),
+        forest(4, 19, 48, 96, 112, (9, 9, 13), SHADES[3]),
+        fairground(),
+        crowd(7, 46, 7, 52, NIGHT[1], (74, 44, 110)),
+        crowd(8, 24, 12, 76, (12, 8, 24), (60, 34, 92)),
+    ]
+    sheet = Image.new("RGBA", (WIDTH, sum(strip.height for strip in strips)), (0, 0, 0, 0))
+    y = 0
+    for strip in strips:
+        sheet.paste(strip, (0, y))
+        print("strip at", y, "height", strip.height)
+        y += strip.height
+    return sheet

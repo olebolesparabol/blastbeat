@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { stepInBar } from '../../src/core/Beat';
-import { addReviewer, starsFor } from '../../src/core/enemies/reviewer';
+import { moodOf } from '../../src/core/enemies/boss';
+import { addDj } from '../../src/core/enemies/dj';
+import { addHypeMen } from '../../src/core/enemies/hypeMan';
+import { addReviewer } from '../../src/core/enemies/reviewer';
+import { addSubwoofers } from '../../src/core/enemies/subwoofer';
 import { addJazz } from '../../src/core/enemies/jazz';
 import { addPopWave } from '../../src/core/enemies/pop';
 import { seededRandom } from '../../src/core/random';
-import type { Reviewer } from '../../src/core/types';
+import type { Dj, Reviewer } from '../../src/core/types';
 import { hitWith, input, newWorld, run, STEP } from '../helpers';
 
 describe('pop fans', () => {
@@ -96,7 +100,7 @@ describe('the reviewer', () => {
 
   it('gives more stars the worse it goes for him, but never five', () => {
     const { boss } = withBoss();
-    const ratings = [1, 0.7, 0.45, 0.2, 0.001].map((share) => starsFor({ ...boss, health: boss.maxHealth * share }));
+    const ratings = [1, 0.7, 0.45, 0.2, 0.001].map((share) => moodOf({ ...boss, health: boss.maxHealth * share }));
     expect(ratings).toEqual([1, 2, 3, 4, 4]);
   });
 
@@ -122,7 +126,7 @@ describe('the reviewer', () => {
     for (let i = 0; i < 48; i++) {
       // Hit by a bullet inside the step, as in the game.
       world.shoot({ kind: 'bullet', x: boss.x, y: boss.y, vx: 0, vy: 0, radius: 5, damage: boss.maxHealth * 0.02 });
-      for (const event of world.step(STEP, input())) if (event.type === 'swayed') swayed.push(event.stars);
+      for (const event of world.step(STEP, input())) if (event.type === 'swayed') swayed.push(event.mood);
     }
     expect(swayed).toEqual([2, 3, 4]);
   });
@@ -134,5 +138,82 @@ describe('the reviewer', () => {
     expect(world.phase).toBe('won');
     hitWith(world, 'plink');
     expect(world.phase).toBe('won');
+  });
+});
+
+describe('the subwoofer', () => {
+  it('builds up for two bars, and then sends three waves that the deck cannot stop', () => {
+    const world = newWorld(['drums'], seededRandom(2));
+    addSubwoofers(world, 1);
+    let highest = 0;
+    let waves = 0;
+    for (let i = 0; i < 9 / STEP && waves === 0; i++) {
+      world.stage.safeSeconds = 9;
+      const [sub] = world.enemies;
+      waves = world.step(STEP, input()).filter((event) => event.type === 'enemyShot' && event.kind === 'wave').length;
+      if (sub.kind === 'sub') highest = Math.max(highest, sub.charge);
+    }
+    expect(highest).toBe(1);
+    expect(waves).toBe(3);
+  });
+});
+
+describe('the hype man', () => {
+  it('makes the fans dance twice as fast until he is won over', () => {
+    const distance = (hyped: boolean) => {
+      const world = newWorld(['drums'], seededRandom(2));
+      if (hyped) {
+        addHypeMen(world, 1);
+        world.enemies[0].x = 900;
+      }
+      addPopWave(world, { bar: 0, enemy: 'pop', count: 1, shape: 'line', calm: true });
+      const fan = world.enemies.at(-1)!;
+      const start = fan.x;
+      run(world, 1.3);
+      return start - fan.x;
+    };
+    expect(distance(true)).toBeGreaterThan(distance(false) * 1.7);
+  });
+});
+
+describe('the DJ', () => {
+  const withDj = () => {
+    const world = newWorld(['drums', 'rhythm', 'bass', 'lead', 'vocals', 'keys'], seededRandom(5));
+    addDj(world);
+    return { world, boss: world.enemies[0] as Dj };
+  };
+
+  it('sends walls that always have room for the whole band, and shows where first', () => {
+    const { world, boss } = withDj();
+    boss.health = 1; // As hard as it gets.
+    let walls = 0;
+    let shown: number | null = null;
+    for (let i = 0; i < 24 / STEP; i++) {
+      world.stage.safeSeconds = 9;
+      const before = boss.nextGap;
+      const blocks = world.step(STEP, input()).filter((event) => event.type === 'enemyShot' && event.kind === 'block').length;
+      if (blocks > 0) {
+        walls += 1;
+        shown = before;
+        const heights = world.hazards.filter(({ kind, x }) => kind === 'block' && x > boss.x - 70).map(({ y }) => y);
+        const above = Math.max(...heights.filter((y) => y < shown!), 0);
+        const below = Math.min(...heights.filter((y) => y > shown!), 540);
+        expect(below - above - 40).toBeGreaterThan(120);
+      }
+    }
+    expect(walls).toBeGreaterThan(4);
+  });
+
+  it('pushes the blizzard back when he arrives, and loses it all in the end', () => {
+    const { world, boss } = withDj();
+    addPopWave(world, { bar: 0, enemy: 'pop', count: 3, shape: 'line' });
+    boss.x = 800;
+    expect(world.takeover).toBeCloseTo(0.45);
+    world.damageEnemy(boss, boss.maxHealth / 2);
+    expect(world.takeover).toBeGreaterThan(0.6);
+    world.damageEnemy(boss, 9999);
+    expect(world.phase).toBe('won');
+    expect(world.takeover).toBe(1);
+    expect(world.enemies).toEqual([]);
   });
 });

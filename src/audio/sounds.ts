@@ -106,3 +106,61 @@ export const hall = (rate: number): [Samples, Samples] => {
 };
 
 export const longNoise = (rate: number): Samples => make(rate, 2, noise);
+
+const pitch = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
+
+/** A struck bell: a few pure tones, where the high ones die away first. It cuts through guitars without being loud. */
+export function bell(rate: number, midi: number): Samples {
+  const base = pitch(midi);
+  const partials = [[1, 1, 3.5], [2, 0.6, 5], [3, 0.35, 7], [4.2, 0.25, 11], [6.8, 0.12, 18]];
+  return make(rate, 1.1, (t) => {
+    const ring = partials.reduce((sum, [ratio, level, decay]) => sum + level * Math.sin(2 * Math.PI * base * ratio * t) * Math.exp(-t * decay), 0);
+    return ring * 0.45 * Math.min(1, t * 900);
+  });
+}
+
+/** A whole chord on a stack of slightly out of tune synthesizers. This one sound carries half of all festivals. */
+export function superSaw(rate: number, midis: readonly number[], seconds: number): Samples {
+  const voices = midis.flatMap((midi) => [-0.14, -0.07, 0, 0.08, 0.15].map((detune) => ({ step: pitch(midi + detune) / rate, phase: Math.random() })));
+  let smooth = 0;
+  return make(rate, seconds, (t) => {
+    let sum = 0;
+    for (const voice of voices) {
+      voice.phase += voice.step;
+      if (voice.phase >= 1) voice.phase -= 1;
+      sum += voice.phase * 2 - 1;
+    }
+    smooth += (sum / Math.sqrt(voices.length) - smooth) * 0.55; // Takes the edge off.
+    return smooth * 0.3 * Math.min(1, t * 200) * Math.min(1, (seconds - t) * 30);
+  });
+}
+
+export const CLUB = {
+  clubKick: (rate: number) => {
+    let phase = 0;
+    return make(rate, 0.4, (t) => {
+      phase += (46 + 190 * Math.exp(-t * 34)) / rate;
+      return drive(Math.sin(2 * Math.PI * phase) * Math.exp(-t * 7), 1.7) * 0.9;
+    });
+  },
+  clap: (rate: number) => {
+    const hands = hiss();
+    // Three claps so close together that they become one.
+    return make(rate, 0.3, (t) => hands(noise()) * (t < 0.024 ? Math.exp(-(t % 0.012) * 260) : Math.exp(-(t - 0.024) * 17)) * 1.1);
+  },
+  clubHat: (rate: number) => {
+    const metal = hiss();
+    return make(rate, 0.05, (t) => metal(noise()) * Math.exp(-t * 95));
+  },
+};
+
+/** A short, round synthesizer note. */
+export const synthPluck = (rate: number, midi: number): Samples => {
+  let phase = 0;
+  let smooth = 0;
+  return make(rate, 0.35, (t) => {
+    phase = (phase + pitch(midi) / rate) % 1;
+    smooth += ((phase < 0.5 ? 1 : -1) - smooth) * (0.08 + 0.5 * Math.exp(-t * 26));
+    return smooth * Math.exp(-t * 11) * 0.5;
+  });
+};

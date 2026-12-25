@@ -2,6 +2,7 @@ import { STEP_SECONDS } from '../../src/core/FixedStep';
 import { between, seededRandom, type Random } from '../../src/core/random';
 import type { Member, PlayerInput } from '../../src/core/types';
 import { gapToStage } from '../../src/core/stageShape';
+import { reviewOf } from '../../src/core/review';
 import { World } from '../../src/core/World';
 import { FIELD, type Tuning } from '../../src/tuning';
 
@@ -81,6 +82,9 @@ export interface Result {
   hadKeys: boolean;
   /** Seconds from the boss arrived until the end. */
   bossSeconds: number;
+  stars: number;
+  /** How much of the level was the band's just before the boss came. */
+  takeover: number;
 }
 
 export function play(tuning: Tuning, skill: Skill, seed: number, start?: { bar: number; members: readonly Member[] }): Result {
@@ -96,6 +100,7 @@ export function play(tuning: Tuning, skill: Skill, seed: number, start?: { bar: 
   let steps = 0;
   let hadKeys = false;
   let bossAt = 0;
+  let takeover = 0;
   for (; world.phase === 'playing' && steps < 360 / STEP_SECONDS; steps++) {
     if (steps % DECIDE_EVERY === 0) {
       memory.push(look(world, random, skill));
@@ -106,10 +111,11 @@ export function play(tuning: Tuning, skill: Skill, seed: number, start?: { bar: 
     }
     for (const event of world.step(STEP_SECONDS, input)) {
       if (event.type === 'section') section = event.name;
-      if (event.type === 'section' && event.name === 'The reviewer') bossAt = steps;
+      if (event.type === 'section' && event.name === 'The DJ') bossAt = steps;
       if (event.type === 'fellOff' || event.type === 'encore' || event.type === 'gameOver') hits[section] = (hits[section] ?? 0) + 1;
       if (event.type === 'joined' && event.member === 'keys') hadKeys = true;
     }
+    if (!bossAt) takeover = world.takeover;
     bandSteps += world.band.members.length;
   }
   return {
@@ -121,6 +127,8 @@ export function play(tuning: Tuning, skill: Skill, seed: number, start?: { bar: 
     hits,
     bandSize: bandSteps / steps,
     hadKeys,
+    stars: reviewOf(world).stars,
+    takeover,
     bossSeconds: bossAt ? (steps - bossAt) * STEP_SECONDS : 0,
   };
 }

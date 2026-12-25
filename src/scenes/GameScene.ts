@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { audioOf, type GameAudio } from '../audio/GameAudio';
 import { FixedStep } from '../core/FixedStep';
 import { seededRandom } from '../core/random';
+import { reviewOf } from '../core/review';
 import type { GameEvent } from '../core/types';
 import { World, type Start } from '../core/World';
 import { loadTuning } from '../tuning';
@@ -92,7 +93,7 @@ export class GameScene extends Phaser.Scene {
       // A moment to see what happened.
       this.time.delayedCall(event.type === 'won' ? 2600 : 1200, () => {
         this.audio.silence();
-        this.scene.start('End', { won: event.type === 'won', fans: this.world.fans } satisfies EndData);
+        this.scene.start('End', { review: event.type === 'won' ? reviewOf(this.world) : null, fans: this.world.fans, takeover: this.world.takeover } satisfies EndData);
       });
     }
   }

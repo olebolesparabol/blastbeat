@@ -19,7 +19,7 @@ When a note is dealt with, set its `status` to `done` and add a short `answer`.
 
 ## Architecture
 - `src/core/`: the rules, in plain TypeScript. **Never import Phaser here.** One file per weapon and per enemy.
-- `src/song/`: the song as data. `structure.ts` is also the level.
+- `src/song/`: the song as data. `structure.ts` is also the level, and everyone plays from the chords in `chords.ts`.
 - `src/audio/`: turns the song into sound. It follows the clock in `core/Beat.ts`.
 - `src/scenes/`: reads input, steps the core, draws the result. No rules here. The game is drawn at 480 × 270 real pixels and blown up.
 - `tools/art/`: Python that draws every picture into `public/assets`. Change the code and run `build.py`. Never edit the PNGs.

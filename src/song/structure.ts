@@ -2,10 +2,12 @@ import type { Member } from '../core/types';
 
 export type PartName = 'intro' | 'verse' | 'chorus' | 'breakdown' | 'solo' | 'finale';
 
+export type BossKind = 'dj' | 'reviewer';
+
 /** Enemies that arrive on the first beat of a bar, counted from the start of the section. */
 export interface Wave {
   bar: number;
-  enemy: 'pop' | 'jazz';
+  enemy: 'pop' | 'sub' | 'hype' | 'jazz';
   count: number;
   /** Pop only. `calm` fans don't shoot. */
   shape?: 'line' | 'arrow' | 'block';
@@ -19,11 +21,12 @@ export interface Section {
   bars: number;
   /** From here on, these members can be found, one at a time. */
   unlocks?: readonly Member[];
-  boss?: boolean;
+  boss?: BossKind;
   waves: readonly Wave[];
 }
 
-/** The level is the song. To change the level, move things around in here. */
+/** Level 1: the festival. The level is the song. To change the level, move things around in here. */
+export const LEVEL_NAME = 'The festival';
 export const SECTIONS: readonly Section[] = [
   {
     name: 'Intro',
@@ -43,9 +46,9 @@ export const SECTIONS: readonly Section[] = [
     waves: [
       { bar: 0, enemy: 'pop', count: 5, shape: 'line' },
       { bar: 3, enemy: 'pop', count: 6, shape: 'block' },
-      { bar: 6, enemy: 'pop', count: 7, shape: 'arrow' },
-      { bar: 9, enemy: 'pop', count: 6, shape: 'line' },
-      { bar: 12, enemy: 'pop', count: 9, shape: 'block' },
+      { bar: 7, enemy: 'sub', count: 1 },
+      { bar: 9, enemy: 'pop', count: 6, shape: 'arrow' },
+      { bar: 12, enemy: 'pop', count: 8, shape: 'block' },
     ],
   },
   {
@@ -56,8 +59,8 @@ export const SECTIONS: readonly Section[] = [
     waves: [
       { bar: 0, enemy: 'pop', count: 9, shape: 'arrow' },
       { bar: 2, enemy: 'pop', count: 7, shape: 'line' },
-      { bar: 4, enemy: 'pop', count: 9, shape: 'block' },
-      { bar: 6, enemy: 'pop', count: 7, shape: 'arrow' },
+      { bar: 4, enemy: 'sub', count: 1 },
+      { bar: 5, enemy: 'pop', count: 9, shape: 'block' },
     ],
   },
   {
@@ -65,12 +68,12 @@ export const SECTIONS: readonly Section[] = [
     part: 'verse',
     bars: 16,
     waves: [
-      { bar: 0, enemy: 'jazz', count: 1 },
+      { bar: 1, enemy: 'hype', count: 1 },
       { bar: 2, enemy: 'pop', count: 6, shape: 'block' },
-      { bar: 6, enemy: 'pop', count: 7, shape: 'line' },
-      { bar: 8, enemy: 'jazz', count: 2 },
-      { bar: 10, enemy: 'pop', count: 9, shape: 'arrow' },
-      { bar: 13, enemy: 'pop', count: 9, shape: 'block' },
+      { bar: 5, enemy: 'pop', count: 6, shape: 'line' },
+      { bar: 8, enemy: 'sub', count: 2 },
+      { bar: 11, enemy: 'hype', count: 1 },
+      { bar: 12, enemy: 'pop', count: 7, shape: 'arrow' },
     ],
   },
   {
@@ -82,36 +85,27 @@ export const SECTIONS: readonly Section[] = [
       { bar: 0, enemy: 'pop', count: 9, shape: 'arrow' },
       { bar: 1, enemy: 'pop', count: 9, shape: 'block' },
       { bar: 3, enemy: 'pop', count: 9, shape: 'line' },
-      { bar: 5, enemy: 'pop', count: 12, shape: 'block' },
+      { bar: 5, enemy: 'pop', count: 9, shape: 'block' },
     ],
   },
-  { name: 'Breakdown', part: 'breakdown', bars: 8, waves: [{ bar: 0, enemy: 'jazz', count: 3 }] },
+  { name: 'Breakdown', part: 'breakdown', bars: 8, waves: [{ bar: 0, enemy: 'sub', count: 3 }] },
   {
     name: 'Solo',
     part: 'solo',
     bars: 16,
     waves: [
       { bar: 0, enemy: 'pop', count: 12, shape: 'block' },
-      { bar: 2, enemy: 'pop', count: 9, shape: 'arrow' },
-      { bar: 4, enemy: 'jazz', count: 2 },
-      { bar: 6, enemy: 'pop', count: 9, shape: 'line' },
-      { bar: 8, enemy: 'pop', count: 12, shape: 'block' },
-      { bar: 10, enemy: 'pop', count: 9, shape: 'arrow' },
-      { bar: 12, enemy: 'jazz', count: 1 },
+      { bar: 2, enemy: 'hype', count: 1 },
+      { bar: 3, enemy: 'pop', count: 9, shape: 'arrow' },
+      { bar: 6, enemy: 'sub', count: 1 },
+      { bar: 7, enemy: 'pop', count: 9, shape: 'line' },
+      { bar: 10, enemy: 'hype', count: 1 },
+      { bar: 11, enemy: 'pop', count: 9, shape: 'arrow' },
       { bar: 13, enemy: 'pop', count: 12, shape: 'block' },
     ],
   },
-  // The last section repeats until the reviewer gives in.
-  {
-    name: 'The reviewer',
-    part: 'finale',
-    bars: 16,
-    boss: true,
-    waves: [
-      { bar: 6, enemy: 'pop', count: 5, shape: 'line' },
-      { bar: 14, enemy: 'pop', count: 7, shape: 'arrow' },
-    ],
-  },
+  // The last section repeats until the boss gives in. He brings his own fans.
+  { name: 'The DJ', part: 'finale', bars: 16, boss: 'dj', waves: [] },
 ];
 
 /** Where a bar of the song belongs. */

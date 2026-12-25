@@ -45,6 +45,19 @@ def frames():
                 yield f"reviewer-{mood}-{horns}-{i}", c.reviewer(mood, horns, nod).im
     for i in range(4):
         yield f"page-{i}", c.page(i).im
+        for charge in range(4):
+            yield f"sub-{charge}-{i}", c.subwoofer(charge, i).im
+        for mood in range(4):
+            yield f"dj-{mood}-{i}", c.dj(mood, i).im
+        yield f"dj-metal-{i}", c.dj(0, i, metal=True).im
+        yield f"hype-{i}", c.hype(i).im
+        yield f"hype-metal-{i}", c.hype(i, metal=True).im
+        yield f"sub-metal-{i}", c.subwoofer(0, i, metal=True).im
+    for i in range(8):
+        yield f"glowStick-{i}", c.glow_stick(i).im
+    for i in range(3):
+        yield f"block-{i}", c.block(i).im
+    yield "wave", c.shockwave().im
     yield "plink", c.shot("pop").im
     yield "blueNote", c.shot("jazz").im
     yield "quote", c.quote().im
@@ -94,7 +107,5 @@ if __name__ == "__main__":
     sheet.save(OUT / "art.png", optimize=True)
     meta = {"image": "art.png", "size": {"w": sheet.width, "h": sheet.height}, "scale": "1"}
     (OUT / "art.json").write_text(json.dumps({"frames": data, "meta": meta}, separators=(",", ":")) + "\n")
-    s.hills().save(OUT / "hills.png")
-    s.forest(3, 46, 34, 70, 92, s.SHADES[1], s.SHADES[3]).save(OUT / "forest-far.png")
-    s.forest(4, 19, 48, 96, 112, (9, 9, 13), s.SHADES[3]).save(OUT / "forest-near.png")
+    s.backdrop().save(OUT / "backdrop.png", optimize=True)
     print(len(data), "pictures,", sheet.size)

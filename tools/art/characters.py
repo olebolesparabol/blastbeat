@@ -643,71 +643,114 @@ def bomb(frame):
 
 
 def reviewer(mood=0, horns=0, nod=0):
-    """`mood` is his mouth, from sour to happy. `horns` is how far the fist has come up, where 0 is hidden."""
+    """
+    The critic: he owns every demo on tape and has opinions about all of them.
+    `mood` is his mouth, from sour to happy. `horns` is how far the fist has come up, where 0 is hidden.
+    """
     s = Spr()
     o = round((nod - 0.5) * mood * 2.2)
-    # a floating armchair
+    hair_dark, hair, hair_light = (62, 42, 34), (98, 68, 50), (140, 102, 74)
+    # The armchair, as worn as his jokes.
     s.poly([(-20, -8), (-15, -20), (15, -20), (20, -8), (22, 18), (-22, 18)], (74, 40, 58))
     s.poly([(-15, -17), (15, -17), (16, 10), (-16, 10)], (104, 56, 78))
     for x in (-8, 0, 8):
         for y in (-12, -4):
             s.dot(x, y, GOLD)
+    # The ponytail hangs down his back, until the head starts to follow the beat.
+    swing = [0, 2, 6, 12][mood] * (nod - 0.35)
+    tail = [
+        (8, -27 + o),
+        (14, -27 + o - swing * 0.5),
+        (19, -21 - swing),
+        (22, -12 - swing * 1.5),
+        (22 + abs(swing) * 0.3, -2 - swing * 2),
+    ]
+    s.line(tail, hair_dark, 6)
+    s.line(tail, hair, 4)
+    s.line(tail[2:], hair_light)
+    s.line([(12, -29 + o), (13, -24 + o)], SOUR, 2)  # The rubber band matches the hoodie.
+    # Legs, and a t-shirt with a logo that nobody can read, under an open hoodie.
     s.poly([(-13, 20), (-10, 6), (10, 6), (14, 20)], D2)
-    s.line([(-8, 14), (-12, 28)], D2, 5)
-    s.line([(6, 14), (-6, 22), (-14, 20)], D, 5)
-    s.line([(-16, 30), (-9, 30)], K, 3)
+    s.line([(-8, 14), (-12, 28)], (56, 70, 104), 5)
+    s.line([(6, 14), (-6, 22), (-14, 20)], (44, 56, 86), 5)
+    s.line([(-16, 30), (-9, 30)], W, 3)
     s.poly([(-11, -3), (11, -3), (12, 16), (-12, 16)], SOUR2)
-    s.poly([(-6, -3), (6, -3), (3, 4), (-4, 4)], W)
-    s.line([(-10, -2), (-2, 3), (6, 1), (11, -3)], SOUR, 4)
-    s.line([(4, 1), (6, 12)], SOUR, 4)
+    s.poly([(-7, -4), (6, -4), (7, 16), (-7, 16)], K)
+    for x in (-5, -3, -1, 1, 3, 5):
+        s.line([(x, 3 + abs(x) // 2), (x + (1 if x > 0 else -1), 6)], L)
+        s.dot(x, 1 + (x % 2), G)
+    s.line([(-5, 5), (5, 5)], W)
+    s.line([(-9, -2), (-8, 15)], SOUR, 3)
+    s.line([(9, -2), (9, 15)], SOUR, 3)
     s.poly([(-24, 2), (-15, 0), (-13, 19), (-24, 19)], (120, 66, 92))
     s.poly([(24, 2), (15, 0), (13, 19), (24, 19)], (120, 66, 92))
-    # the head, the glasses, the disappointment
+    # The head: more and more forehead every year, and hair pulled tight to make up for it.
     s.poly(
         [
-            (-11, -26 + o),
-            (-7, -33 + o),
-            (7, -33 + o),
-            (11, -26 + o),
-            (10, -10 + o),
-            (5, -4 + o),
-            (-6, -4 + o),
-            (-10, -10 + o),
+            (-9, -25 + o),
+            (-6, -31 + o),
+            (6, -31 + o),
+            (10, -25 + o),
+            (9, -10 + o),
+            (4, -3 + o),
+            (-5, -3 + o),
+            (-9, -10 + o),
         ],
         PEACH,
     )
-    s.poly([(6, -32 + o), (11, -26 + o), (10, -10 + o), (5, -4 + o), (7, -16 + o)], PEACH2)
-    s.line([(-11, -22 + o), (-13, -15 + o)], L, 3)
-    s.line([(11, -22 + o), (13, -15 + o)], L, 3)
-    s.line([(-5, -31 + o), (-1, -32 + o)], W)
+    s.poly([(5, -30 + o), (10, -25 + o), (9, -10 + o), (4, -3 + o), (6, -16 + o)], PEACH2)
+    s.poly(
+        [
+            (-7, -30 + o),
+            (-3, -34 + o),
+            (6, -34 + o),
+            (11, -29 + o),
+            (11, -17 + o),
+            (8, -17 + o),
+            (8, -26 + o),
+            (3, -31 + o),
+            (-3, -31 + o),
+        ],
+        hair,
+    )
+    s.line([(-4, -33 + o), (5, -33 + o)], hair_light)
+    s.line([(10, -28 + o), (10, -18 + o)], hair_dark)
+    s.dot(-7, -13 + o, (236, 140, 130))
+    s.dot(5, -11 + o, (236, 140, 130))
+    # Thick square glasses, with tape in the middle.
     for x in (-6, 4):
-        s.disc(x, -19 + o, 4, K)
-        s.disc(x, -19 + o, 3, W)
-        s.line([(x - 3, -20 + o), (x + 2, -20 + o)], PEACH2, 2)
-        s.dot(x - 1, -18 + o, K)
-        s.dot(x - 1, -17 + o, K)
-    s.line([(-10, -25 + o), (-3, -24 + o)], G, 2)
-    s.line([(1, -24 + o), (8, -26 + o)], G, 2)
-    s.line([(-1, -16 + o), (-3, -12 + o), (0, -12 + o)], PEACH2)
+        s.poly([(x - 4, -23 + o), (x + 4, -23 + o), (x + 4, -16 + o), (x - 4, -16 + o)], K)
+        s.poly([(x - 2, -21 + o), (x + 2, -21 + o), (x + 2, -18 + o), (x - 2, -18 + o)], (206, 232, 240))
+        s.line([(x - 1, -20 + o), (x - 1, -18 + o)], K, 2)
+    s.line([(-2, -21 + o), (0, -21 + o)], W, 2)
+    s.line([(8, -21 + o), (11, -21 + o)], K)
+    s.line([(-10, -26 + o), (-4, -25 + o)], hair_dark, 2)
+    s.line([(1, -25 + o), (7, -27 + o)], hair_dark, 2)
+    s.line([(-1, -15 + o), (-3, -12 + o), (0, -12 + o)], PEACH2)
+    # The goatee, and the moustache that joins it.
+    s.line([(-5, -10 + o), (4, -10 + o)], hair, 2)
+    s.poly([(-5, -5 + o), (4, -5 + o), (2, 1 + o), (0, 4 + o), (-2, 1 + o)], hair)
+    s.line([(-1, -3 + o), (0, 2 + o)], hair_light)
+    s.line([(-6, -9 + o), (-5, -5 + o)], hair)
+    s.line([(5, -9 + o), (4, -5 + o)], hair)
     s.line(
         [
-            [(-6, -7 + o), (-3, -9 + o), (3, -8 + o), (5, -6 + o)],
-            [(-6, -8 + o), (5, -8 + o)],
-            [(-6, -9 + o), (-3, -7 + o), (3, -7 + o), (5, -9 + o)],
-            [(-6, -10 + o), (-4, -7 + o), (3, -7 + o), (5, -10 + o)],
+            [(-4, -6 + o), (-2, -8 + o), (2, -8 + o), (3, -6 + o)],
+            [(-4, -7 + o), (3, -7 + o)],
+            [(-4, -8 + o), (-2, -6 + o), (2, -6 + o), (3, -8 + o)],
+            [(-4, -8 + o), (-3, -6 + o), (2, -6 + o), (3, -8 + o)],
         ][mood],
         K,
     )
     if mood == 3:
-        s.line([(-4, -8 + o), (3, -8 + o)], W)
-        s.dot(-3, -7 + o, W)
-    # pen and notebook
+        s.line([(-3, -7 + o), (2, -7 + o)], W)
+    # Pen and notebook.
     s.poly([(-27, -6), (-16, -9), (-13, 3), (-24, 6)], W)
     s.line([(-24, -3), (-17, -5)], SOUR2)
     s.line([(-23, 0), (-16, -2)], SOUR2)
     s.line([(-22, 3), (-18, 2)], SOUR2)
     s.line([(-11, 2), (-15, 7), (-19, 3)], PEACH, 3)
-    if horns:  # the horns slip out
+    if horns:  # The horns slip out.
         q = [0, 8, -4, -18][horns] + o
         s.line([(13, 6), (24, 2), (26, -6 + q)], SOUR2, 5)
         s.poly([(21, -14 + q), (31, -14 + q), (31, -7 + q), (21, -7 + q)], PEACH)
@@ -721,3 +764,259 @@ def reviewer(mood=0, horns=0, nod=0):
         s.line([(-8 + k, 4), (-15 + k, -2)], K, 2)
         s.dot(-15 + k, -2, SOUR)
     return s.outline(K)
+
+
+CABINET, CABINET2 = (58, 40, 96), (38, 26, 66)
+
+
+def paint(s, x, y):
+    """Corpse paint for a face of two eyes, for everyone who isn't a person."""
+    for side in (-1, 1):
+        s.disc(x + side * 5, y, 3, K)
+        s.dot(x + side * 5, y, W)
+        s.line([(x + side * 5, y + 2), (x + side * 5, y + 6)], K)
+
+
+def subwoofer(charge, walk, metal=False):
+    """
+    A big guy behind an even bigger soundbox, which he has pushed all the way from the car park.
+    `charge` goes from 0 to 3, and the box swells with it.
+    """
+    s = Spr()
+    box, dark, light, light2 = (K, D, L, G) if metal else (CABINET, CABINET2, PINK, CY)
+    shirt, shirt2, skin = (K, D2, W) if metal else ((120, 230, 200), MINT2, PEACH)
+    step = (0, 3, 0, -3)[walk]
+    lean = 1 if walk % 2 else 0
+    # Him: leaning in, legs working hard.
+    s.line([(11, 6), (13 + step, 15), (12 + step, 23)], (44, 60, 120) if not metal else D2, 6)
+    s.line([(14, 6), (17 - step, 14), (18 - step, 23)], (58, 78, 150) if not metal else K, 6)
+    for x in (12 + step, 18 - step):
+        s.line([(x - 4, 24), (x + 2, 24)], W if not metal else G, 3)
+    s.poly([(5, -13), (18, -14), (21, 7), (7, 8)], shirt)
+    s.poly([(15, -13), (18, -14), (21, 7), (16, 7)], shirt2)
+    if metal:
+        for side in (-3, 0, 3):
+            s.line([(12 + side, -6 + abs(side) // 2), (12 + side, -3)], L)
+    else:
+        s.line([(8, -5), (18, -6)], W, 2)
+    hx, hy = 9 - lean, -21
+    s.line([(12, -13), (hx + 1, hy + 4)], skin, 5)
+    s.disc(hx, hy, 7, skin)
+    if metal:
+        s.poly(
+            [
+                (hx - 7, hy - 1),
+                (hx - 6, hy - 8),
+                (hx + 6, hy - 8),
+                (hx + 9, hy + 9),
+                (hx + 4, hy + 2),
+                (hx + 4, hy - 4),
+                (hx - 4, hy - 4),
+            ],
+            K,
+        )
+        for x in (-4, 1):
+            s.disc(hx + x, hy, 1, K)
+            s.line([(hx + x, hy + 1), (hx + x, hy + 4)], K)
+        s.line([(hx - 4, hy + 5), (hx + 1, hy + 5)], K)
+    else:
+        # A bucket hat, wraparound shades, and the look of someone who can feel the bass in his teeth.
+        s.poly([(hx - 6, hy - 4), (hx - 5, hy - 10), (hx + 5, hy - 10), (hx + 6, hy - 4)], PINK)
+        s.line([(hx - 9, hy - 3), (hx + 8, hy - 3)], PINK2, 3)
+        s.line([(hx - 7, hy), (hx + 3, hy)], K, 3)
+        s.dot(hx - 6, hy - 1, CY)
+        s.dot(hx - 5, hy - 1, CY)
+        s.poly([(hx - 5, hy + 3), (hx + 1, hy + 3), (hx, hy + 5), (hx - 4, hy + 5)], W)
+        s.line([(hx - 5, hy + 4), (hx + 1, hy + 4)], K)
+        s.line([(11, -11), (9, -7), (13, -7)], GOLD)
+    # The box, in front of him.
+    g = 0 if metal else charge
+    a, b, c, d = -21 - g, 6, -14 - g, 19
+    s.poly([(a, c), (b, c), (b, d), (a, d)], box)
+    s.poly([(b - 3, c), (b, c), (b, d), (b - 3, d)], dark)
+    s.line([(a + 1, c + 1), (b - 1, c + 1)], light, 2)
+    s.line([(a + 1, d - 1), (b - 1, d - 1)], light2, 2)
+    middle = -9
+    s.disc(middle, 4, 10 + g, K)
+    s.disc(middle, 4, 8 + g, (92, 70, 140) if not metal else D2)
+    s.disc(middle, 4, 5, K)
+    s.disc(middle - 1, 3, 2, W if charge == 3 else light2)
+    if charge and not metal:
+        s.d.ellipse(
+            [C + middle - 8 - g, C + 4 - 8 - g, C + middle + 8 + g, C + 4 + 8 + g], outline=(CY, PINK, W)[charge - 1]
+        )
+    for x in (-18, -14, -4, 0):
+        s.dot(x, c + 4, light2)
+    for x in (-15, 1):  # On wheels, of course. He isn't stupid.
+        s.disc(x, 22, 3, K)
+        s.dot(x, 22, L)
+    # His hands on top of it.
+    s.line([(14, -10), (10, -15), (3, c)], shirt2, 5)
+    s.disc(1, c - 1, 2, skin)
+    if metal:
+        s.line([(17, -10), (23, -16), (22, -24)], K, 4)
+        s.disc(22, -26, 2, skin)
+        s.line([(20, -28), (20, -33)], skin)
+        s.line([(24, -28), (24, -33)], skin)
+    return s.outline(G if metal else (W if charge == 3 else (150, 110, 220)))
+
+
+def hype(frame, metal=False):
+    """All cap and megaphone. He has never made any music, but he is very excited about it."""
+    s = Spr()
+    suit, suit2, skin = (K, D2, W) if metal else (MINT, (255, 255, 255), PEACH)
+    up = (0, 2, 0, 1)[frame]
+    kick = (3, 0, -3, 0)[frame]
+    s.line([(-3, 6 - up), (-6 - kick, 13 - up), (-6 - kick, 18)], suit, 5)
+    s.line([(3, 6 - up), (6 + kick, 12 - up), (7 + kick, 18)], suit, 5)
+    for x in (-7 - kick, 6 + kick):
+        s.line([(x - 3, 19), (x + 3, 19)], PINK if not metal else D2, 3)
+    s.poly([(-8, -7 - up), (8, -7 - up), (7, 8 - up), (-7, 8 - up)], suit)
+    s.line([(-5, -7 - up), (-5, 7 - up)], suit2)
+    s.line([(5, -7 - up), (5, 7 - up)], suit2)
+    s.disc(0, -1 - up, 2, GOLD)  # A medal for taking part.
+    # Head, with the cap the wrong way round.
+    s.disc(0, -14 - up, 6, skin)
+    s.poly([(-7, -15 - up), (-5, -21 - up), (5, -21 - up), (7, -15 - up)], VI if not metal else K)
+    s.line([(6, -16 - up), (12, -15 - up)], VI2 if not metal else D2, 2)
+    if metal:
+        paint(s, -1, -14 - up)
+    else:
+        s.line([(-6, -14 - up), (1, -14 - up)], K, 3)  # Sunglasses, at night.
+        s.dot(-5, -15 - up, CY)
+        s.poly([(-5, -11 - up), (0, -11 - up), (-2, -8 - up)], K)
+    if metal:
+        for side in (-1, 1):
+            s.line([(side * 7, -5 - up), (side * 13, -12 - up)], skin, 3)
+            s.line([(side * 12, -13 - up), (side * 12, -18 - up)], skin)
+            s.line([(side * 15, -13 - up), (side * 15, -18 - up)], skin)
+        return s.outline(G)
+    s.line([(-7, -5 - up), (-11, -8 - up)], skin, 3)
+    s.poly([(-10, -12 - up), (-20, -17 - up), (-20, -4 - up), (-10, -8 - up)], PINK)
+    s.line([(-20, -17 - up), (-20, -4 - up)], W, 2)
+    s.line([(7, -5 - up), (13, -10 - up - up * 2), (12, -17 - up * 2)], skin, 3)
+    for i in range(3):  # He has a lot to say.
+        if (frame + i) % 2 == 0:
+            s.line([(-24 - i, -11 + (i - 1) * 6 - up), (-27 - i, -11 + (i - 1) * 8 - up)], W)
+    return s.outline((16, 90, 90))
+
+
+def dj(mood, beat, metal=False):
+    """The DJ, in a booth where nothing is plugged in. `mood` goes from 0 (a star) to 3 (found out)."""
+    s = Spr()
+    nod = (2, 1, 0, 0)[beat]
+    body, trim = (K, L) if metal else ((236, 236, 250), PINK)
+    # Behind the desk.
+    s.poly([(-9, -8), (9, -8), (11, 8), (-11, 8)], body)
+    s.line([(0, -8), (0, 6)], trim, 2)
+    # A head like a mirror ball.
+    y = -20 + nod
+    s.disc(0, y, 11, (120, 130, 170) if not metal else (200, 200, 206))
+    for row in range(-9, 10, 4):
+        half = int((110 - row * row) ** 0.5) if row * row < 110 else 0
+        for col in range(-half, half, 4):
+            glint = (col // 4 + row // 4 * 2 + beat + mood) % 5
+            shade = [(210, 220, 255), (150, 165, 215), PINK, CY, (94, 104, 150)][glint]
+            if metal:
+                shade = [W, L, W, (210, 210, 214), W][glint]
+            s.d.rectangle([C + col, C + y + row, C + col + 2, C + y + row + 2], fill=shade)
+    # Headphones, and what little there is of a face.
+    s.d.arc([C - 13, C + y - 14, C + 13, C + y + 12], 200, 340, fill=K, width=3)
+    for side in (-1, 1):
+        s.poly(
+            [(side * 10, y - 4), (side * 14, y - 4), (side * 14, y + 5), (side * 10, y + 5)], trim if not metal else D2
+        )
+    if metal:
+        paint(s, 0, y - 1)
+        s.line([(-4, y + 7), (4, y + 7)], K, 2)
+    else:
+        s.poly([(-9, y - 3), (9, y - 3), (8, y + 2), (-8, y + 2)], K)
+        eyes = [(-5, 3), (-4, 4), (-6, 6), (-2, 2)][mood]
+        for x in eyes:
+            s.line([(x - 1, y - 1 - (mood == 0)), (x + 1, y - 1)], CY, 2 if mood == 2 else 1)
+        if mood >= 1:  # Sweating.
+            s.line([(12, y - 10 + beat * 2), (13, y - 8 + beat * 2)], CY, 2)
+        if mood >= 2:
+            s.line([(-13, y - 7 + beat * 2), (-14, y - 5 + beat * 2)], CY, 2)
+    # The arms: his whole job.
+    skin = PEACH if not metal else W
+    wave = (0, 2, 4, 2)[beat]
+    if metal:
+        for side in (-1, 1):
+            s.line([(side * 9, -6), (side * 17, -14 - nod), (side * 18, -24 - nod)], body, 4)
+            s.disc(side * 18, -26 - nod, 2, skin)
+            s.line([(side * 18 - 2, -28 - nod), (side * 18 - 2, -33 - nod)], skin)
+            s.line([(side * 18 + 2, -28 - nod), (side * 18 + 2, -33 - nod)], skin)
+    elif mood == 0:  # Both hands in the air, and still the music plays. How?
+        for side in (-1, 1):
+            s.line([(side * 9, -6), (side * 17, -12), (side * (18 - wave), -26 - wave)], body, 4)
+            s.disc(side * (18 - wave), -28 - wave, 3, skin)
+    elif mood == 1:  # One hand just in case.
+        s.line([(9, -6), (17, -12), (18 - wave, -26 - wave)], body, 4)
+        s.disc(18 - wave, -28 - wave, 3, skin)
+        s.line([(-9, -5), (-15, 1), (-12, 6)], body, 4)
+        s.disc(-11, 7, 2, skin)
+    else:  # Every button on the table.
+        k = (0, 4, -2, 6)[beat]
+        s.line([(-9, -5), (-16, 0), (-14 + k, 6)], body, 4)
+        s.line([(9, -5), (16, 0), (14 - k, 6)], body, 4)
+        s.disc(-13 + k, 7, 2, skin)
+        s.disc(13 - k, 7, 2, skin)
+    # The booth, with a screen on the front.
+    s.poly([(-29, 8), (29, 8), (25, 30), (-25, 30)], CABINET2 if not metal else K)
+    s.line([(-30, 8), (30, 8)], W if not metal else L, 2)
+    s.poly([(-22, 12), (22, 12), (19, 27), (-19, 27)], K)
+    if metal or mood == 3:  # A sad face, or a happy one.
+        for side in (-1, 1):
+            s.line([(side * 6 - 1, 15), (side * 6 + 1, 17)], RED if metal else CY, 2)
+        s.line(
+            [(-6, 24), (-3, 22), (3, 22), (6, 24)] if not metal else [(-6, 21), (-3, 24), (3, 24), (6, 21)],
+            RED if metal else CY,
+            2,
+        )
+    elif mood == 2:  # "No signal."
+        for x in range(-17, 18, 5):
+            s.line([(x, 14), (x, 25)], [W, GOLD, CY, MINT, PINK, (220, 60, 160), VI2][(x + 17) // 5 % 7], 4)
+    else:
+        for i, x in enumerate(range(-17, 18, 4)):
+            tall = 2 + (i * 5 + beat * 3 + mood) % 11
+            s.line([(x, 26), (x, 26 - tall)], [PINK, VI, CY][i % 3], 3)
+    # The laptop does all the work.
+    s.poly([(-8, 1), (6, 1), (8, 8), (-6, 8)], (190, 194, 210) if not metal else D2)
+    s.disc(0, 5, 1, W if not metal else RED)
+    if mood == 3 and not metal:  # And the plug was never in.
+        s.line([(25, 26), (34, 30), (38, 24 - beat)], L)
+        s.poly([(36, 20 - beat), (41, 20 - beat), (41, 24 - beat), (36, 24 - beat)], W)
+    for side in (-1, 1):  # It floats, on its own bass.
+        s.disc(side * 16, 33 + beat % 2, 4, CABINET if not metal else D2)
+        s.line([(side * 16 - 3, 38 + beat % 2), (side * 16 + 3, 38 + beat % 2)], CY if not metal else G)
+    return s.outline((110, 80, 170) if not metal else G)
+
+
+def shockwave():
+    """The drop on its way: three curves that point where they are going, to the left."""
+    s = Spr()
+    for i, colour in enumerate((W, CY, VI)):
+        x = -8 + i * 6
+        points = [(x + 9 - math.cos(v) * 9, math.sin(v) * (13 - i * 2)) for v in [k * 0.25 - 1.25 for k in range(11)]]
+        s.line(points, colour, 3 - (i > 0))
+    return s
+
+
+def block(colour):
+    """One piece of the spectrum."""
+    s = Spr()
+    main, dark = [(PINK, PINK2), (VI, VI2), (CY, CY2)][colour]
+    s.poly([(-10, -10), (9, -10), (9, 9), (-10, 9)], W)
+    s.poly([(-9, -9), (8, -9), (8, 8), (-9, 8)], dark)
+    s.poly([(-7, -7), (6, -7), (6, 6), (-7, 6)], main)
+    s.line([(-6, -6), (4, -6)], W)
+    return s
+
+
+def glow_stick(frame):
+    s = Spr(frame / 8 * TAU)
+    s.line([(-7, 0), (6, 0)], W, 5)
+    s.line([(-6, 0), (5, 0)], PINK, 3)
+    s.line([(-4, 0), (3, 0)], W)
+    return s

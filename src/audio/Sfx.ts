@@ -18,6 +18,16 @@ const SOUNDS = {
     { wave: 'square', from: 932, to: 932, seconds: 0.05, volume: 0.035, after: 0.04 },
     { wave: 'square', from: 1109, to: 1109, seconds: 0.09, volume: 0.035, after: 0.08 },
   ],
+  // The drop. You feel it before you hear it.
+  wave: [
+    { wave: 'sine', from: 95, to: 28, seconds: 0.7, volume: 0.5 },
+    { wave: 'sawtooth', from: 190, to: 47, seconds: 0.35, volume: 0.1 },
+  ],
+  block: [
+    { wave: 'square', from: 185, to: 740, seconds: 0.12, volume: 0.05 },
+    { wave: 'square', from: 740, to: 185, seconds: 0.2, volume: 0.05, after: 0.12 },
+  ],
+  glowStick: [{ wave: 'triangle', from: 1480, to: 740, seconds: 0.1, volume: 0.08 }],
   // A saxophone that means it. The two notes don't get along.
   blueNote: [
     { wave: 'sawtooth', from: 392, to: 415, seconds: 0.14, volume: 0.05 },

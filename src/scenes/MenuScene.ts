@@ -14,7 +14,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.storm = new Storm(this);
+    this.storm = new Storm(this, 0.5);
     this.add.image(SCREEN.width / 2, 66, 'art', 'logo');
     // The logo is as unreadable as it should be, so here is what it says.
     addLine(this, 124, 'Blastbeat', { title: true });
@@ -28,7 +28,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number): void {
-    this.storm.draw(delta / 1000, 0.6);
+    this.storm.draw(delta / 1000, { wildness: 0.6, takeover: 0.5 + Math.sin(time / 4000) * 0.12, pulse: 1 - ((time / 667) % 1) });
     this.start.setAlpha(time % 1200 < 800 ? 1 : 0.4);
   }
 }

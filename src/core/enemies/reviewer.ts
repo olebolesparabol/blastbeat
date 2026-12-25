@@ -3,6 +3,7 @@ import { pickSome } from '../random';
 import type { Reviewer } from '../types';
 import type { World } from '../World';
 import { FIELD } from '../../tuning';
+import { moodOf } from './boss';
 
 const LANES = [0, 1, 2, 3, 4];
 export const LANE_HEIGHT = FIELD.height / LANES.length;
@@ -32,10 +33,6 @@ export function addReviewer(world: World): void {
   });
 }
 
-/** From 1 to 4 stars, by how much health is left. The fifth star is for beating it. */
-export const starsFor = ({ health, maxHealth }: Reviewer): number =>
-  Math.min(4, 1 + Math.floor((1 - health / maxHealth) * 4));
-
 /** One attack a bar: announce the rating, send the stars, mail a bad review, and then a burst of quotes. */
 export function onReviewerStep(world: World, boss: Reviewer, step: number): void {
   const now = stepInBar(step);
@@ -44,10 +41,10 @@ export function onReviewerStep(world: World, boss: Reviewer, step: number): void
   const turn = (boss.bars - 1) % 4;
 
   if (turn === 0 && now === 0) {
-    const stars = starsFor(boss);
+    const stars = moodOf(boss); // The fifth star is for beating him.
     boss.lanes = pickSome(world.random, LANES, stars);
     const quotes = QUOTES[stars];
-    world.emit({ type: 'rating', stars, quote: quotes[barOf(step) % quotes.length] });
+    world.emit({ type: 'says', quote: quotes[barOf(step) % quotes.length] });
   }
   if (turn === 1 && now === 0) {
     for (const lane of LANES) {

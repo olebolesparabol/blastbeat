@@ -23,7 +23,7 @@ export type Shot =
 
 /** What the enemies fire. A `page` is a bad review: it follows you, mutes a member, and can be shot down. */
 export type Hazard = Moving &
-  ({ kind: 'plink' | 'blueNote' | 'star' | 'quote' } | { kind: 'hollowStar' } | { kind: 'page'; health: number });
+  ({ kind: 'plink' | 'glowStick' | 'wave' | 'block' | 'blueNote' | 'star' | 'quote' } | { kind: 'hollowStar' } | { kind: 'page'; health: number });
 
 interface EnemyBase extends Thing {
   health: number;
@@ -44,6 +44,21 @@ export interface PopFan extends EnemyBase {
   moveSeconds: number;
 }
 
+export interface Subwoofer extends EnemyBase {
+  kind: 'sub';
+  homeX: number;
+  /** Steps since it was in place. */
+  steps: number;
+  /** How far the build-up has come, from 0 to 1. */
+  charge: number;
+}
+
+export interface HypeMan extends EnemyBase {
+  kind: 'hype';
+  homeX: number;
+  seconds: number;
+}
+
 export interface JazzPlayer extends EnemyBase {
   kind: 'jazz';
   homeX: number;
@@ -56,17 +71,27 @@ export interface JazzPlayer extends EnemyBase {
   aiming: boolean;
 }
 
-export interface Reviewer extends EnemyBase {
-  kind: 'reviewer';
+interface BossBase extends EnemyBase {
   maxHealth: number;
   seconds: number;
   /** Bars since it arrived. */
   bars: number;
+}
+
+export interface Dj extends BossBase {
+  kind: 'dj';
+  /** The height of the opening in the next wall, shown before it comes. */
+  nextGap: number | null;
+}
+
+export interface Reviewer extends BossBase {
+  kind: 'reviewer';
   /** The lanes that the next stars will fill, shown before they come. */
   lanes: number[];
 }
 
-export type Enemy = PopFan | JazzPlayer | Reviewer;
+export type Boss = Dj | Reviewer;
+export type Enemy = PopFan | Subwoofer | HypeMan | JazzPlayer | Boss;
 
 /** A band member to catch: either new, or one who just fell off the stage. */
 export interface Pickup extends Moving {
@@ -105,11 +130,13 @@ export type GameEvent =
   | { type: 'solo' }
   | { type: 'scream' }
   | { type: 'enemyHit'; kind: Enemy['kind'] }
-  /** The reviewer was pushed to give one more star. He is starting to like it. */
-  | { type: 'swayed'; stars: number }
+  /** A boss is losing his grip. `mood` goes from 2 to 4. */
+  | { type: 'swayed'; kind: Boss['kind']; mood: number }
   | { type: 'converted'; enemy: Enemy }
   | { type: 'enemyShot'; kind: Hazard['kind'] }
-  | { type: 'rating'; stars: number; quote: string }
+  /** The first time in a level that this kind shows up. */
+  | { type: 'introduced'; kind: Enemy['kind'] }
+  | { type: 'says'; quote: string }
   | { type: 'section'; name: string }
   | { type: 'won' }
   | { type: 'gameOver' };

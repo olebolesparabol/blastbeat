@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import { barOf } from '../../src/core/Beat';
+import { CHORDS, PROGRESSIONS, scaleOver, thirdBelow } from '../../src/song/chords';
 import { GUITAR_PARTS, notesAt } from '../../src/song/riffs';
-import { SECTION_STARTS, SECTIONS } from '../../src/song/structure';
+import { SECTION_STARTS, SECTIONS, sectionAt } from '../../src/song/structure';
 
 const lastBar = SECTION_STARTS.at(-1)! + SECTIONS.at(-1)!.bars;
 const song = Array.from({ length: lastBar * 16 }, (_, step) => ({ step, notes: notesAt(step) }));
+const chordAt = (step: number) => {
+  const { section, barInSection } = sectionAt(barOf(step));
+  return PROGRESSIONS[section.part][barInSection];
+};
+const above = (midi: number) => (midi - 38 + 48) % 12;
 
 describe('the song', () => {
-  it('has a guitar part of whole bars that fits every section', () => {
+  it('has a chord for every bar, and riffs of whole bars', () => {
     for (const { part, bars, name } of SECTIONS) {
+      expect(PROGRESSIONS[part], name).toHaveLength(bars);
       expect(GUITAR_PARTS[part].every((bar) => bar.length === 16), name).toBe(true);
       expect(bars % GUITAR_PARTS[part].length, name).toBe(0);
     }
@@ -18,13 +26,29 @@ describe('the song', () => {
     expect(countIn.map(({ instrument }) => instrument)).toEqual(['sticks', 'sticks', 'sticks', 'sticks']);
   });
 
-  it('stays in the key, apart from the notes that are meant to hurt', () => {
-    const minor = [0, 2, 3, 5, 7, 8, 10, 11]; // With C sharp, which pulls towards the D.
+  it('never plays a note outside the scale of its chord', () => {
     const wrong = song.flatMap(({ step, notes }) =>
-      notes.filter(({ midi }) => midi > 0 && !minor.includes((midi - 38 + 48) % 12)).map(({ instrument, midi }) => `${step} ${instrument} ${midi}`),
+      notes
+        .filter(({ midi, instrument }) => midi > 0 && instrument !== 'stab' && !scaleOver(chordAt(step)).includes(above(midi)))
+        .map(({ instrument, midi }) => `bar ${barOf(step)} ${chordAt(step)} ${instrument} ${midi}`),
     );
-    const breakdown = SECTION_STARTS[SECTIONS.findIndex(({ part }) => part === 'breakdown')] * 16;
-    expect(wrong.filter((text) => parseInt(text) < breakdown || parseInt(text) >= breakdown + 8 * 16)).toEqual([]);
+    expect(wrong).toEqual([]);
+  });
+
+  it('plays the arpeggios, the bells and the strings on the notes of the chord', () => {
+    for (const { step, notes } of song) {
+      const chord = CHORDS[chordAt(step)].map((note) => note % 12);
+      for (const { instrument, midi } of notes) {
+        if (instrument === 'bells' || instrument === 'strings' || instrument === 'pluck') expect(chord).toContain(above(midi));
+      }
+    }
+  });
+
+  it('has a second voice that follows two steps below the first', () => {
+    expect(thirdBelow(12, 'Dm')).toBe(8);
+    expect(thirdBelow(15, 'Bb')).toBe(12);
+    expect(thirdBelow(14, 'A7')).toBe(11);
+    expect(thirdBelow(0, 'C')).toBe(-4);
   });
 
   it('has a blastbeat on every sixteenth, to match the bullets', () => {
@@ -33,9 +57,9 @@ describe('the song', () => {
     }
   });
 
-  it('gives every member something to do in the chorus', () => {
+  it('gives everyone something to do in the chorus', () => {
     const start = SECTION_STARTS[2] * 16;
     const members = new Set(song.slice(start, start + 128).flatMap(({ notes }) => notes.map(({ member }) => member)));
-    expect([...members].sort()).toEqual(['bass', 'drums', 'keys', 'lead', 'rhythm', 'vocals']);
+    expect([...members].sort()).toEqual(['bass', 'drums', 'keys', 'lead', 'rhythm', 'them', 'vocals']);
   });
 });

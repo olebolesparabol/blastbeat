@@ -4,6 +4,7 @@ import type { Wave } from '../../song/structure';
 import type { PopFan } from '../types';
 import type { World } from '../World';
 import { FIELD } from '../../tuning';
+import { isHyped } from './hypeMan';
 
 const SPACING = 44;
 /** Their arms are in the air, so they need more room upwards. */
@@ -57,7 +58,8 @@ const WARNING = 4;
  */
 export function onPopStep(world: World, fan: PopFan, step: number): void {
   const { moveDistance, bulletSpeed, shotChance } = world.tuning.pop;
-  if (step % 4 === 0) {
+  const hyped = isHyped(world);
+  if (step % (hyped ? 2 : 4) === 0) {
     const { x, y } = DANCE[fan.move % DANCE.length];
     fan.moveSeconds = stepSeconds(world.tuning.music.beatsPerMinute) * 2;
     fan.vx = (x * moveDistance) / fan.moveSeconds;
@@ -66,7 +68,7 @@ export function onPopStep(world: World, fan: PopFan, step: number): void {
   }
   const now = stepInBar(step);
   if (now === 0) {
-    const shoots = !fan.calm && world.random() < shotChance;
+    const shoots = !fan.calm && world.random() < shotChance * (hyped ? 2 : 1);
     fan.shotStep = shoots ? 4 + 4 * Math.floor(world.random() * 3) : null; // Never on the one: that beat is the warning.
   }
   // From too close, there would be no time to react.

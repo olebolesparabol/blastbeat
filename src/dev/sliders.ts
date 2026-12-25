@@ -38,6 +38,16 @@ export const RANGES: { [Group in keyof Tuning]: { [Key in keyof Tuning[Group]]: 
     shotChance: [0, 1, 0.05, 'Chance to shoot, per fan and bar'],
     fans: [1, 20, 1, 'Fans won'],
   },
+  sub: { health: [5, 200, 5, 'Health'], waveSpeed: [80, 600, 10, 'Shock wave speed'], fans: [1, 50, 1, 'Fans won'] },
+  hype: { health: [1, 100, 1, 'Health'], fans: [1, 50, 1, 'Fans won'] },
+  dj: {
+    health: [50, 2500, 50, 'Health (next game)'],
+    wallSpeed: [80, 600, 5, 'Speed of the wall'],
+    gap: [150, 400, 5, 'Size of the opening'],
+    stickSpeed: [80, 600, 10, 'Glow stick speed'],
+    fans: [10, 1000, 10, 'Fans won'],
+  },
+  // These two are waiting for levels 2 and 3.
   jazz: {
     health: [1, 100, 1, 'Health'],
     bulletSpeed: [80, 600, 10, 'Bullet speed'],

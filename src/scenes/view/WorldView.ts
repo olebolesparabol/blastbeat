@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
-import { laneY, LANE_HEIGHT, starsFor } from '../../core/enemies/reviewer';
+import { isBoss, moodOf } from '../../core/enemies/boss';
+import { wallAround } from '../../core/enemies/dj';
+import { isHyped } from '../../core/enemies/hypeMan';
+import { laneY, LANE_HEIGHT } from '../../core/enemies/reviewer';
 import { SEATS } from '../../core/stageShape';
-import type { Enemy, GameEvent, Hazard, JazzPlayer, Member, PopFan, Reviewer, Shot } from '../../core/types';
+import type { Dj, Enemy, GameEvent, Hazard, HypeMan, JazzPlayer, Member, PopFan, Reviewer, Shot, Subwoofer } from '../../core/types';
 import type { World } from '../../core/World';
 import { sectionAt, type PartName } from '../../song/structure';
 import { FIELD } from '../../tuning';
@@ -14,7 +17,8 @@ import { Storm } from './Storm';
 interface Convert {
   x: number;
   y: number;
-  look: number;
+  /** The start of the picture's name. A number from 0 to 3 comes after it. */
+  look: string;
   age: number;
 }
 
@@ -23,6 +27,12 @@ interface Burst {
   y: number;
   age: number;
 }
+
+/** What someone looks like as a metal fan. */
+const metalLook = ({ kind, id }: Enemy): string => (kind === 'sub' || kind === 'hype' ? `${kind}-metal` : `metal-${id % 3}`);
+
+/** The wall is coloured like a spectrum, from the middle and out. */
+const blockAt = (y: number): string => `block-${Math.min(2, Math.floor(Math.abs(y - FIELD.height / 2) / 95))}`;
 
 const WILDNESS: Record<PartName, number> = { intro: 0.6, verse: 1, chorus: 1.3, breakdown: 0.45, solo: 1.5, finale: 1.9 };
 /** From the back to the front, so the drummer stands behind the guitars. */
@@ -36,12 +46,16 @@ export class WorldView {
   private readonly front: SpriteLayer;
   private readonly glow: Phaser.GameObjects.Graphics;
   private seconds = 0;
+  /** Since the start. The world stands still when it is over, and this doesn't. */
+  private age = 0;
   private converts: Convert[] = [];
   private booms: Burst[] = [];
   /** Where the band was hit, and where the deck stopped something. */
   private hits: Burst[] = [];
   private sparks: Burst[] = [];
   private screamAge = Infinity;
+  /** The boss after he has lost. He stays, because now he wants to join. */
+  private beaten: { x: number; y: number } | null = null;
   private bossHitAge = Infinity;
   private swayedAge = Infinity;
 
@@ -49,7 +63,7 @@ export class WorldView {
     scene: Phaser.Scene,
     private readonly world: World,
   ) {
-    this.storm = new Storm(scene);
+    this.storm = new Storm(scene, world.takeover);
     this.back = new SpriteLayer(scene);
     this.beam = scene.add.graphics();
     this.front = new SpriteLayer(scene);
@@ -78,27 +92,31 @@ export class WorldView {
         this.storm.gleam();
         break;
       case 'enemyHit':
-        if (event.kind === 'reviewer') this.bossHitAge = 0;
+        if (event.kind === 'reviewer' || event.kind === 'dj') this.bossHitAge = 0;
         break;
       case 'converted':
-        this.converts.push({ x: event.enemy.x, y: event.enemy.y, look: event.enemy.id % 3, age: 0 });
+        if (isBoss(event.enemy)) this.beaten = { x: event.enemy.x, y: event.enemy.y };
+        else this.converts.push({ x: event.enemy.x, y: event.enemy.y, look: metalLook(event.enemy), age: 0 });
         break;
     }
   }
 
   draw(seconds: number): void {
     this.seconds = seconds;
+    this.age += seconds;
     this.bossHitAge += seconds;
     this.swayedAge += seconds;
     this.screamAge += seconds;
     const { section } = sectionAt(Math.max(0, Math.floor(this.world.beat.position / 16)));
-    this.storm.draw(seconds, WILDNESS[section.part]);
+    const beat = this.world.beat.position / 4;
+    this.storm.draw(seconds, { wildness: WILDNESS[section.part], takeover: this.world.takeover, pulse: 1 - (beat - Math.floor(beat)) });
 
     this.glow.clear();
     this.beam.clear();
     this.back.begin();
     this.front.begin();
     this.drawConverts();
+    if (this.beaten) this.back.draw(`dj-metal-${Math.floor(this.age * 9) % 4}`, this.beaten.x, this.beaten.y);
     // Those further down are closer, so they are drawn on top.
     [...this.world.enemies].sort((a, b) => a.y - b.y).forEach((enemy) => this.drawEnemy(enemy));
     this.world.shots.forEach((shot) => this.drawShot(shot));
@@ -194,14 +212,59 @@ export class WorldView {
   // The others.
 
   private drawEnemy(enemy: Enemy): void {
-    if (enemy.kind === 'pop') this.drawFan(enemy);
-    else if (enemy.kind === 'jazz') this.drawJazz(enemy);
-    else this.drawReviewer(enemy);
+    switch (enemy.kind) {
+      case 'pop':
+        return this.drawFan(enemy);
+      case 'sub':
+        return this.drawSubwoofer(enemy);
+      case 'hype':
+        return this.drawHypeMan(enemy);
+      case 'dj':
+        return this.drawDj(enemy);
+      case 'jazz':
+        return this.drawJazz(enemy);
+      case 'reviewer':
+        return this.drawReviewer(enemy);
+    }
+  }
+
+  /** Swells as the build-up goes on, and pumps faster and faster until the drop. */
+  private drawSubwoofer({ x, y, homeX, charge, health }: Subwoofer): void {
+    const every = charge < 0.5 ? 4 : charge < 0.8 ? 2 : 1;
+    const pumping = this.step % (every * 2) < every;
+    const size = charge === 0 ? 0 : pumping ? Math.ceil(charge * 3) : Math.max(0, Math.ceil(charge * 3) - 1);
+    const walk = x > homeX ? this.step % 4 : 0;
+    this.back.draw(`sub-${size}-${walk}`, x + (charge > 0.8 && pumping ? 2 : 0), y);
+    if (charge > 0.6 && pumping) this.ring(x - 18, y + 8, 16 + charge * 12, 0x5ce1ff, 0.8);
+    const full = this.world.tuning.sub.health;
+    if (health >= full) return;
+    this.glow.fillStyle(THEME.background).fillRect(toScreen(x) - 16, toScreen(y) - 36, 32, 4);
+    this.glow.fillStyle(THEME.light).fillRect(toScreen(x) - 15, toScreen(y) - 35, Math.ceil((30 * Math.max(0, health)) / full), 2);
+  }
+
+  private drawHypeMan({ x, y }: HypeMan): void {
+    this.back.draw(`hype-${Math.floor(this.step / 2) % 4}`, x, y);
+  }
+
+  private drawDj(boss: Dj): void {
+    const mood = moodOf(boss);
+    const hit = Math.max(0, 1 - this.bossHitAge / 0.12);
+    const swayed = Math.max(0, 1 - this.swayedAge / 1.2);
+    const shake = hit * 2 + swayed * 7;
+    this.back.draw(`dj-${mood - 1}-${this.step % 4}`, boss.x + (this.step % 2 === 0 ? shake : -shake), boss.y, { flash: hit > 0.6 && this.step % 4 === 0 });
+    if (boss.nextGap === null) return;
+    // The build-up shows the wall before it comes, so you know where to go.
+    const alpha = this.step % 4 < 2 ? 0.45 : 0.2;
+    for (const y of wallAround(this.world, boss, boss.nextGap)) this.back.draw(blockAt(y), boss.x - 90, y, { alpha });
   }
 
   private drawFan({ id, x, y, move, aiming }: PopFan): void {
     const look = id % 3;
     this.back.draw(`fan-${look}-${move % 4}${aiming && this.step % 2 === 0 ? '-aim' : ''}`, x, y + 6);
+    // Little sparks of borrowed enthusiasm.
+    if (isHyped(this.world) && (this.step + id) % 3 === 0) {
+      this.glow.fillStyle(0xffffff).fillRect(toScreen(x) - 9, toScreen(y) - 15, 1, 4).fillRect(toScreen(x) + 9, toScreen(y) - 13, 1, 4);
+    }
   }
 
   private drawJazz({ id, x, y, seconds, aiming }: JazzPlayer): void {
@@ -212,7 +275,7 @@ export class WorldView {
 
   /** He shakes when he is hit, and the more stars he has given, the less he can hide that he likes it. */
   private drawReviewer(boss: Reviewer): void {
-    const stars = starsFor(boss);
+    const stars = moodOf(boss);
     const hit = Math.max(0, 1 - this.bossHitAge / 0.12);
     const swayed = Math.max(0, 1 - this.swayedAge / 1.8);
     const shake = hit * 3 + swayed * 6;
@@ -233,8 +296,11 @@ export class WorldView {
     }
   }
 
-  private drawHazard({ kind, x, y, id }: Hazard): void {
+  private drawHazard({ kind, x, y, vx, vy, id }: Hazard): void {
     if (kind === 'page') this.front.draw(`page-${(this.step + id) % 4}`, x, y);
+    else if (kind === 'glowStick') this.front.draw(`glowStick-${(this.step + id) % 8}`, x, y);
+    else if (kind === 'block') this.front.draw(blockAt(y), x, y);
+    else if (kind === 'wave') this.front.draw(kind, x, y, { angle: Math.atan2(vy, vx) + Math.PI });
     else this.front.draw(kind, x, y);
   }
 
@@ -245,7 +311,7 @@ export class WorldView {
       convert.x -= this.seconds * 60;
       convert.y += this.seconds * (30 + convert.age * 230);
       const bang = this.step % 4 < 2 ? 4 : 0;
-      this.back.draw(`metal-${convert.look}-${this.step % 4}`, convert.x, convert.y + bang, { alpha: Math.min(1, (1.8 - convert.age) * 2) });
+      this.back.draw(`${convert.look}-${this.step % 4}`, convert.x, convert.y + bang, { alpha: Math.min(1, (1.8 - convert.age) * 2) });
     }
     this.converts = this.converts.filter(({ age }) => age < 1.8);
   }

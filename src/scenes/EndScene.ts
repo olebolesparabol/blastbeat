@@ -1,55 +1,73 @@
 import Phaser from 'phaser';
-import { LAST_QUOTE } from '../core/enemies/reviewer';
+import type { Review } from '../core/review';
 import { newGame } from './GameScene';
 import { addLine, onContinue, THEME } from './theme';
 import { SCREEN } from './view/screen';
 import { Storm } from './view/Storm';
 
 export interface EndData {
-  won: boolean;
+  /** What the critic wrote, or null if the show stopped before he could. */
+  review: Review | null;
   fans: number;
+  takeover: number;
 }
 
 export class EndScene extends Phaser.Scene {
   private storm!: Storm;
   private actor!: Phaser.GameObjects.Image;
-  private won!: boolean;
+  private result!: EndData;
   private seconds!: number;
 
   constructor() {
     super('End');
   }
 
-  create({ won, fans }: EndData): void {
-    this.won = won;
+  create(data: EndData): void {
+    this.result = data;
     this.seconds = 0;
-    this.storm = new Storm(this);
-    const middle = SCREEN.width / 2;
-    if (won) {
-      for (let i = 0; i < 5; i++) {
-        // One at a time, because he still has to swallow some pride.
-        const star = this.add.image(middle + (i - 2) * 44, 40, 'art', 'star').setScale(0);
-        this.tweens.add({ targets: star, scale: 1, delay: 250 + i * 260, duration: 220, ease: 'Back.easeOut' });
-      }
-      this.actor = this.add.image(middle, 116, 'art', 'reviewer-3-3-0');
-      addLine(this, 170, LAST_QUOTE, { title: true });
-    } else {
-      addLine(this, 46, 'The show is over', { title: true, scale: 2 });
-      this.actor = this.add.image(middle, 116, 'art', 'drums-brood-0');
-      addLine(this, 160, 'The drummer went home');
-    }
-    addLine(this, 200, `${fans} new metal fans`, { title: true, color: won ? THEME.goldText : THEME.text });
+    this.storm = new Storm(this, data.takeover);
+    if (data.review) this.showReview(data.review);
+    else this.showDefeat();
     // Whoever dies holding the button shouldn't skip this by accident.
     this.time.delayedCall(700, () => {
-      addLine(this, 238, 'Click or press Space to play again');
+      addLine(this, 254, 'Click or press Space to play again');
       onContinue(this, () => this.scene.start('Game', newGame()));
     });
   }
 
   update(_time: number, delta: number): void {
+    const { review, takeover } = this.result;
     this.seconds += delta / 1000;
-    this.storm.draw(delta / 1000, this.won ? 1.2 : 0.4);
-    if (this.won) this.actor.setFrame(`reviewer-3-3-${Math.floor(this.seconds * 9) % 4}`);
-    else this.actor.setFrame(`drums-brood-${Math.floor(this.seconds * 6) % 8}`);
+    this.storm.draw(delta / 1000, { wildness: review ? 1.2 : 0.4, takeover });
+    if (!review) {
+      this.actor.setFrame(`drums-brood-${Math.floor(this.seconds * 6) % 8}`);
+      return;
+    }
+    // At four stars, a fist twitches. But he isn't won over yet.
+    const horns = review.stars === 4 && this.seconds % 3 > 2.2 ? 1 : 0;
+    this.actor.setFrame(`reviewer-${Math.max(0, review.stars - 2)}-${horns}-${Math.floor(this.seconds * 4) % 4}`);
+  }
+
+  private showReview({ stars, quote }: Review): void {
+    const middle = SCREEN.width / 2;
+    addLine(this, 14, 'The critic was there');
+    for (let i = 0; i < 5; i++) {
+      this.add.image(middle + (i - 2) * 44, 46, 'art', 'hollowStar');
+      if (i >= stars) continue;
+      // One at a time, because each of them hurts.
+      const star = this.add.image(middle + (i - 2) * 44, 46, 'art', 'star').setScale(0);
+      this.tweens.add({ targets: star, scale: 1, delay: 350 + i * 320, duration: 220, ease: 'Back.easeOut' });
+    }
+    this.actor = this.add.image(middle, 118, 'art', 'reviewer-0-0-0');
+    addLine(this, 174, quote, { title: true });
+    addLine(this, 200, `${this.result.fans} new metal fans`, { color: THEME.goldText });
+    addLine(this, 226, 'Next stop: the jazz club. Coming soon', { color: THEME.muted });
+  }
+
+  private showDefeat(): void {
+    addLine(this, 46, 'The show is over', { title: true, scale: 2 });
+    this.actor = this.add.image(SCREEN.width / 2, 116, 'art', 'drums-brood-0');
+    addLine(this, 160, 'The drummer went home');
+    addLine(this, 196, `${this.result.fans} new metal fans`, { title: true });
   }
 }

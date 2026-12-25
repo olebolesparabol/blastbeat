@@ -10,7 +10,7 @@ export class BootScene extends Phaser.Scene {
   preload(): void {
     this.load.setPath('assets');
     this.load.atlas('art', 'art.png', 'art.json');
-    for (const strip of ['hills', 'forest-far', 'forest-near']) this.load.image(strip, `${strip}.png`);
+    this.load.image('backdrop', 'backdrop.png');
   }
 
   create(): void {

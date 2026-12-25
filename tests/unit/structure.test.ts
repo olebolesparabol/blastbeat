@@ -8,7 +8,7 @@ describe('the song', () => {
     expect(sectionAt(0)).toMatchObject({ section: { name: 'Intro' }, barInSection: 0 });
     SECTION_STARTS.forEach((bar, i) => expect(sectionAt(bar).section).toBe(SECTIONS[i]));
     const last = SECTION_STARTS.at(-1)!;
-    expect(sectionAt(last + 35)).toMatchObject({ section: { boss: true }, barInSection: 3, round: 2 });
+    expect(sectionAt(last + 35)).toMatchObject({ section: { boss: 'dj' }, barInSection: 3, round: 2 });
   });
 
   it('only has waves that fit in their section', () => {
@@ -17,6 +17,13 @@ describe('the song', () => {
 
   it('introduces nothing dangerous before the band has a second member', () => {
     expect(SECTIONS[0].waves.every(({ calm }) => calm)).toBe(true);
+  });
+
+  it('introduces one kind of enemy at a time', () => {
+    const first = new Map<string, string>();
+    SECTIONS.forEach(({ waves }, i) => waves.forEach(({ enemy, bar }) => first.has(enemy) || first.set(enemy, `${i} ${bar}`)));
+    expect([...first.keys()]).toEqual(['pop', 'sub', 'hype']);
+    expect(new Set(first.values()).size).toBe(3);
   });
 
   it('counts every step once, however long the frames are', () => {

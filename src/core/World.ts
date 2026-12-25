@@ -2,9 +2,8 @@ import { SECTIONS, sectionAt, SECTION_STARTS } from '../song/structure';
 import { FIELD, type Tuning } from '../tuning';
 import { Band } from './Band';
 import { barOf, Beat, stepInBar } from './Beat';
-import { addJazz, moveJazz, onJazzStep } from './enemies/jazz';
-import { addPopWave, movePop, onPopStep } from './enemies/pop';
-import { addReviewer, moveReviewer, onReviewerStep, starsFor } from './enemies/reviewer';
+import { addBoss, addWave, moveEnemy, onEnemyStep } from './enemies';
+import { isBoss, moodOf } from './enemies/boss';
 import { Pickups } from './Pickups';
 import type { Random } from './random';
 import { bodyOf, SEATS, touchesBody, touchesDeck } from './stageShape';
@@ -23,6 +22,11 @@ export interface Start {
   bar: number;
   members: readonly Member[];
 }
+
+const TOO_BIG: readonly Hazard['kind'][] = ['star', 'wave'];
+
+/** How far the blizzard is pushed back when the boss arrives. */
+const PUSHED_BACK = 0.45;
 
 /** `Omit` that keeps the parts of a union apart. */
 type WithoutId<T> = T extends unknown ? Omit<T, 'id'> : never;
@@ -47,9 +51,13 @@ export class World {
   enemies: Enemy[] = [];
   shots: Shot[] = [];
   hazards: Hazard[] = [];
+  /** How many the band has won over, out of all that come before the boss. The critic counts too. */
+  convinced: number;
+  readonly expected = guestsBefore(Infinity);
   /** True if the band is playing right now. The music uses it. */
   playing = false;
 
+  private readonly met = new Set<Enemy['kind']>();
   private events: GameEvent[] = [];
   private lastId = 0;
 
@@ -61,6 +69,7 @@ export class World {
     this.encores = tuning.band.encores;
     this.band = new Band(start.members);
     this.beat = new Beat(start.bar);
+    this.convinced = guestsBefore(start.bar); // Those we jumped over count as won.
     this.pickups = new Pickups(SECTIONS.filter((_, i) => SECTION_STARTS[i] < start.bar).flatMap((s) => s.unlocks ?? []));
   }
 
@@ -92,11 +101,7 @@ export class World {
       playKeys(this, step);
     }
     this.lead.onStep(this, step, playing);
-    for (const enemy of [...this.enemies]) {
-      if (enemy.kind === 'pop') onPopStep(this, enemy, step);
-      else if (enemy.kind === 'jazz') onJazzStep(this, enemy, step);
-      else onReviewerStep(this, enemy, step);
-    }
+    for (const enemy of [...this.enemies]) onEnemyStep(this, enemy, step);
     for (const shot of [...this.shots]) {
       if (shot.kind !== 'grenade') continue;
       shot.steps -= 1;
@@ -108,12 +113,10 @@ export class World {
     const { section, barInSection, round } = sectionAt(bar);
     if (barInSection === 0 && round === 0) {
       this.emit({ type: 'section', name: section.name });
-      if (section.boss) addReviewer(this);
+      if (section.boss) addBoss[section.boss](this);
     }
     for (const wave of section.waves) {
-      if (wave.bar !== barInSection) continue;
-      if (wave.enemy === 'jazz') addJazz(this, wave.count);
-      else addPopWave(this, wave);
+      if (wave.bar === barInSection) addWave(this, wave);
     }
     this.pickups.onBar(this, section, barInSection);
   }
@@ -171,11 +174,7 @@ export class World {
   }
 
   private moveEnemies(dt: number): void {
-    for (const enemy of this.enemies) {
-      if (enemy.kind === 'pop') movePop(enemy, dt);
-      else if (enemy.kind === 'jazz') moveJazz(enemy, dt);
-      else moveReviewer(enemy, dt);
-    }
+    for (const enemy of this.enemies) moveEnemy(enemy, dt);
     this.enemies = this.enemies.filter(({ x }) => x > -60);
     for (const enemy of this.enemies) {
       const member = this.touchedMember(enemy);
@@ -200,8 +199,8 @@ export class World {
     for (const hazard of this.hazards) {
       if (hazard.kind === 'hollowStar') continue;
       const member = this.touchedMember(hazard);
-      // The deck is a shield, but a star is too big to stop.
-      if (!member && (hazard.kind === 'star' || !touchesDeck(hazard, this.stage))) continue;
+      // The deck is a shield, but some things are too big to stop.
+      if (!member && (TOO_BIG.includes(hazard.kind) || !touchesDeck(hazard, this.stage))) continue;
       this.hazards = this.hazards.filter((other) => other !== hazard);
       if (!member) {
         this.emit({ type: 'blocked', x: hazard.x, y: hazard.y });
@@ -250,6 +249,17 @@ export class World {
     this.emit({ type: 'encore' });
   }
 
+  /**
+   * How much of this place belongs to the band, from 0 to 1. It grows with everyone who is won over. The boss pushes it
+   * back, and then it is a fight about the rest. The sky and the music follow it.
+   */
+  get takeover(): number {
+    if (this.phase === 'won') return 1;
+    const boss = this.enemies.find(isBoss);
+    if (boss) return PUSHED_BACK + (1 - PUSHED_BACK) * (1 - boss.health / boss.maxHealth) * 0.95;
+    return this.expected === 0 ? 0 : Math.min(1, this.convinced / this.expected) * 0.85;
+  }
+
   // What the weapons and enemies use.
 
   emit(event: GameEvent): void {
@@ -267,6 +277,9 @@ export class World {
 
   addEnemy(enemy: WithoutId<Enemy>): void {
     this.enemies.push({ ...enemy, id: this.nextId() } as Enemy);
+    if (this.met.has(enemy.kind)) return;
+    this.met.add(enemy.kind);
+    this.emit({ type: 'introduced', kind: enemy.kind });
   }
 
   addHazard(hazard: WithoutId<Hazard>): void {
@@ -280,20 +293,27 @@ export class World {
   /** The only place where an enemy loses health. Nobody dies here: they become metal fans. */
   damageEnemy(enemy: Enemy, damage: number): void {
     if (enemy.health <= 0 || enemy.x > FIELD.width + 10) return;
-    const starsBefore = enemy.kind === 'reviewer' ? starsFor(enemy) : 0;
+    const moodBefore = isBoss(enemy) ? moodOf(enemy) : 0;
     enemy.health -= damage;
     this.emit({ type: 'enemyHit', kind: enemy.kind });
     if (enemy.health > 0) {
-      if (enemy.kind === 'reviewer' && starsFor(enemy) > starsBefore) this.emit({ type: 'swayed', stars: starsFor(enemy) });
+      if (isBoss(enemy) && moodOf(enemy) > moodBefore) this.emit({ type: 'swayed', kind: enemy.kind, mood: moodOf(enemy) });
       return;
     }
-    this.enemies = this.enemies.filter((other) => other !== enemy);
-    this.fans += this.tuning[enemy.kind].fans * this.band.members.length;
-    this.emit({ type: 'converted', enemy: { ...enemy } });
-    if (enemy.kind !== 'reviewer') return;
+    this.convert(enemy);
+    if (!isBoss(enemy)) return;
+    // Without their hero, the rest see the light as well.
+    for (const other of [...this.enemies]) this.convert(other);
     this.phase = 'won';
     this.hazards = [];
     this.emit({ type: 'won' });
+  }
+
+  private convert(enemy: Enemy): void {
+    this.enemies = this.enemies.filter((other) => other !== enemy);
+    this.fans += this.tuning[enemy.kind].fans * this.band.members.length;
+    this.convinced += 1;
+    this.emit({ type: 'converted', enemy: { ...enemy } });
   }
 
   /** Only a bad review can be shot down. */
@@ -302,4 +322,11 @@ export class World {
     hazard.health -= damage;
     if (hazard.health <= 0) this.hazards = this.hazards.filter((other) => other !== hazard);
   }
+}
+
+/** How many come before a bar, not counting the boss and those he brings along. */
+function guestsBefore(bar: number): number {
+  return SECTIONS.flatMap(({ waves, boss }, i) => (boss ? [] : waves.map((wave) => ({ ...wave, bar: wave.bar + SECTION_STARTS[i] }))))
+    .filter((wave) => wave.bar < bar)
+    .reduce((sum, { count }) => sum + count, 0);
 }

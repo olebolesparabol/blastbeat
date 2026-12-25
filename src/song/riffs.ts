@@ -1,100 +1,87 @@
 import { barOf, STEPS_PER_BAR } from '../core/Beat';
 import type { Member } from '../core/types';
+import { CHORDS, ladder, PROGRESSIONS, thirdBelow, type Chord } from './chords';
 import { sectionAt, type PartName } from './structure';
 
 /**
- * The song itself, in D minor. Pitches are half notes above the low D, written as one character:
- * 0 D, 1 E flat, 2 E, 3 F, 5 G, 7 A, 8 B flat, a C, b C sharp.
+ * The song of level 1: fast, melodic and full of arpeggios. All pitches are half notes above a D.
  *
- * Guitar: a pitch is a power chord that rings on through every following "-". "x" is a palm-muted chug on the
- * low D, "o" is one on the last chord, and "." is silence. One character is a sixteenth note.
+ * The riffs are patterns of 16 characters, one for each sixteenth note. "R" is a power chord on the root of the bar's
+ * chord, and it rings on through every following "-". "o" is a palm-muted chug on the same root, and "." is silence.
  */
-const chord = (pattern: string, ...roots: string[]): string[] => roots.map((root) => pattern.replaceAll('R', root));
+const RING = 'R---------------';
+const PUSH = 'R-------R-R-R-R-';
+const GALLOP = 'R-ooR-ooR-ooR-R-';
+const SKIP = 'R-ooo-R-ooR-R-oo';
+const ANTHEM = 'R---R-ooR---R-R-';
+const STRIDE = 'R-R-R-R-R-R-R-R-';
+const HEAVY = 'R--o--R-....oo--';
 
-const GALLOP = '0-xxx-xx3-xxx-xx';
-const CHORUS = [...chord('R---R-ooR---R-R-', '0', '8', '3', 'a', '5', '8', '7'), '7-------7-7-7-7-'];
+const repeat = <T>(times: number, ...items: T[]): T[] => Array.from({ length: times }, () => items).flat();
 
-const GUITAR: Record<PartName, readonly string[]> = {
-  intro: [...chord('R---------------', '0', '-', '8', '-', '3', '-', 'a'), 'a-------a-a-a-a-'],
-  verse: [
-    GALLOP, '0-xxx-xx5-3-2---', GALLOP, '8-7-5-7-3-2-3-2-',
-    GALLOP, '0-xxx-xx5-3-2---', '0-xxx-xx8-xxx-xx', '8-7-5-7-3-2-3-2-',
-    '0000000088888888', '5555555533333333', '0000000088888888', '7-7-7---8-8-7---',
-    '0000000088888888', '5555555533333333', '0000000088888888', '7-------7-7-7-7-',
-  ],
-  chorus: CHORUS,
-  breakdown: [
-    'x--x--x-....xx0-', 'x--x--x-....1-0-', 'x--x--x-....xx0-', '3---1---0-------',
-    'x--x--x-....xx0-', 'x--x--x-....1-0-', 'x--x--x-....xx0-', '1-------7-7-7-7-',
-  ],
-  solo: [0, 1, 2, 3].flatMap(() => chord('R-ooR-ooR-ooR-oo', '0', 'a', '8', '7')),
-  finale: [...chord('RRRRRRRRRRRRRRRR', '0', '0', '8', '8', '5', '5', '7', '7'), ...CHORUS],
+const RIFFS: Record<PartName, readonly string[]> = {
+  intro: [...repeat(3, RING, PUSH), PUSH, STRIDE],
+  verse: [...repeat(2, GALLOP, SKIP, GALLOP, ANTHEM), ...repeat(2, GALLOP, GALLOP, SKIP, STRIDE)],
+  chorus: [...repeat(7, ANTHEM), STRIDE],
+  breakdown: [...repeat(7, HEAVY), 'R-------R-R-R-R-'],
+  solo: repeat(16, GALLOP),
+  finale: [...repeat(8, STRIDE), ...repeat(7, ANTHEM), STRIDE],
 };
 
 /** One tune note: the step it starts on, half notes above a D, and how many steps it lasts. */
 type Tune = readonly (readonly [number, number, number])[];
 
 const CHORUS_TUNE: readonly Tune[] = [
-  [[0, 7, 6], [6, 8, 2], [8, 7, 8]],
-  [[0, 3, 6], [6, 5, 2], [8, 8, 8]],
-  [[0, 7, 6], [6, 5, 2], [8, 3, 8]],
-  [[0, 2, 6], [6, 3, 2], [8, 5, 4], [12, 2, 4]],
-  [[0, 5, 6], [6, 7, 2], [8, 10, 8]],
-  [[0, 12, 6], [6, 10, 2], [8, 8, 8]],
-  [[0, 11, 8], [8, 7, 8]],
-  [[0, 7, 4], [4, 8, 4], [8, 11, 8]],
+  [[0, 15, 6], [6, 14, 2], [8, 12, 4], [12, 10, 4]],
+  [[0, 14, 6], [6, 12, 2], [8, 10, 8]],
+  [[0, 10, 6], [6, 12, 2], [8, 14, 4], [12, 10, 4]],
+  [[0, 12, 12], [12, 7, 2], [14, 10, 2]],
+  [[0, 12, 6], [6, 10, 2], [8, 8, 4], [12, 12, 4]],
+  [[0, 14, 6], [6, 12, 2], [8, 14, 4], [12, 17, 4]],
+  [[0, 15, 12], [12, 14, 2], [14, 15, 2]],
+  [[0, 14, 8], [8, 11, 8]],
 ];
 
-/** Chord notes over three octaves, up and down. The classic way to show off. */
-const sweep = (...notes: number[]): Tune => {
-  const ladder = [0, 12, 24].flatMap((octave) => notes.map((note) => note + octave));
-  const path = [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 3, 4, 5];
-  return path.map((index, step) => [step, ladder[index], 1] as const);
+/** Arpeggios: the notes of a chord one by one. The numbers are rungs on the ladder of chord notes. */
+const ROLL = [0, 1, 2, 3, 4, 3, 2, 1];
+const CASCADE = [0, 2, 1, 3, 2, 4, 3, 5, 4, 3, 2, 3, 1, 2, 0, 1];
+const SWEEP = [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 3, 4, 5];
+
+const arpeggio = (chord: Chord, rungs: readonly number[], from: number): Tune => {
+  const notes = ladder(chord, from, 8);
+  const steps = STEPS_PER_BAR / rungs.length;
+  return rungs.map((rung, i) => [i * steps, notes[rung], steps] as const);
 };
 const run = (...notes: number[]): Tune => notes.map((note, i) => [i * 2, note, 2] as const);
 
-const SWEEPS = [sweep(0, 3, 7), sweep(-2, 2, 5), sweep(-4, 0, 3), sweep(-5, -1, 2)];
-const SOLO: readonly Tune[] = [
+const SOLO_TUNE: readonly Tune[] = [
   // Sing first,
-  [[0, 12, 10], [10, 10, 2], [12, 12, 4]],
-  [[0, 14, 8], [8, 10, 8]],
-  [[0, 15, 6], [6, 14, 2], [8, 12, 8]],
-  [[0, 11, 4], [4, 12, 4], [8, 12, 1], [9, 14, 7]],
+  [[0, 12, 8], [8, 15, 6], [14, 14, 2]],
+  [[0, 11, 6], [6, 12, 2], [8, 14, 8]],
+  [[0, 12, 6], [6, 10, 2], [8, 7, 8]],
+  [[0, 10, 4], [4, 12, 4], [8, 15, 8]],
   // then run,
-  run(12, 10, 8, 7, 8, 10, 12, 15),
-  run(14, 12, 10, 7, 10, 12, 14, 17),
-  run(15, 14, 12, 8, 12, 14, 15, 20),
-  run(19, 17, 15, 14, 11, 14, 15, 19),
+  run(8, 10, 12, 15, 14, 12, 10, 8),
+  run(14, 12, 11, 8, 7, 11, 14, 19),
+  run(17, 15, 14, 12, 10, 12, 14, 15),
+  run(15, 14, 12, 10, 7, 10, 15, 19),
   // then show off, and end on something to remember.
-  ...SWEEPS,
-  ...SWEEPS.slice(0, 2),
+  ...PROGRESSIONS.solo.slice(8, 14).map((chord) => arpeggio(chord, SWEEP, -4)),
   [[0, 24, 8], [8, 22, 4], [12, 20, 4]],
   [[0, 19, 6], [6, 20, 2], [8, 23, 8]],
 ];
 
-/** Tremolo picking: one note, as fast as the blastbeat, and then another. The sound of a snowstorm. */
-const storm = (first: number, second: number): Tune =>
-  Array.from({ length: 16 }, (_, step) => [step, step < 8 ? first : second, 1] as const);
-
-const VERSE_TUNE: readonly Tune[] = [
-  storm(7, 7), storm(7, 8), storm(7, 7), storm(5, 3),
-  storm(7, 7), storm(7, 8), storm(10, 8), storm(7, 5),
-  storm(12, 12), storm(10, 8), storm(12, 14), storm(11, 7),
-  storm(15, 14), storm(12, 10), storm(12, 8), storm(11, 14),
-];
-const FINALE_TUNE: readonly Tune[] = [
-  storm(12, 14), storm(15, 14), storm(15, 12), storm(14, 12),
-  storm(12, 10), storm(8, 10), storm(11, 14), storm(11, 7),
-];
-
-const TUNES: Partial<Record<PartName, readonly Tune[]>> = {
-  verse: VERSE_TUNE,
-  // A squeal at the end of every other bar.
-  breakdown: [[], [[10, 19, 5]]],
+/** What the lead guitar plays in each bar. */
+const LEAD: Record<PartName, readonly Tune[]> = {
+  intro: PROGRESSIONS.intro.map((chord) => arpeggio(chord, ROLL, 0)),
+  verse: PROGRESSIONS.verse.map((chord, bar) => arpeggio(chord, bar < 8 ? ROLL : CASCADE, 0)),
   chorus: CHORUS_TUNE,
-  solo: SOLO,
-  finale: [...FINALE_TUNE, ...CHORUS_TUNE],
+  breakdown: PROGRESSIONS.breakdown.map((chord) => arpeggio(chord, ROLL, 7)),
+  solo: SOLO_TUNE,
+  finale: [...PROGRESSIONS.finale.slice(0, 8).map((chord) => arpeggio(chord, CASCADE, 0)), ...CHORUS_TUNE],
 };
+/** Two guitars in harmony is the sound of melodic metal, so the singable parts get a second voice. */
+const isSung = (part: PartName, bar: number): boolean => part === 'chorus' || (part === 'solo' && bar < 4) || (part === 'finale' && bar >= 8);
 
 /** "G" is a growl, "S" a scream, held by "-". */
 const VOCALS: Partial<Record<PartName, readonly string[]>> = {
@@ -104,23 +91,14 @@ const VOCALS: Partial<Record<PartName, readonly string[]>> = {
   finale: ['G-G-G---G-G-G---', '................', 'S---------------', '--------........'],
 };
 
-/** The chord on each root, for the keyboard player. */
-const TRIADS: Record<string, readonly number[]> = {
-  '0': [0, 3, 7],
-  '1': [1, 5, 8],
-  '3': [3, 7, 10],
-  '5': [5, 8, 12],
-  '7': [7, 11, 14],
-  '8': [8, 12, 15],
-  a: [10, 14, 17],
-};
-
 export type Instrument =
   | 'sticks' | 'kick' | 'snare' | 'hat' | 'crash' | 'tom'
-  | 'bass' | 'chord' | 'chug' | 'solo' | 'growl' | 'scream' | 'strings' | 'choir';
+  | 'bass' | 'chord' | 'chug' | 'solo' | 'harmony' | 'growl' | 'scream' | 'strings' | 'choir' | 'bells'
+  | 'stab' | 'pluck' | 'clubKick' | 'clap' | 'clubHat' | 'subBass';
 
 export interface Note {
-  member: Member;
+  /** `them` is the music that was here before you came. */
+  member: Member | 'them';
   instrument: Instrument;
   /** 60 is middle C, and each step up is one key on a piano. 0 for things without a pitch. */
   midi: number;
@@ -128,25 +106,24 @@ export interface Note {
   steps: number;
   /** Drums only. They play the groove normally, and the blastbeat while you shoot. */
   when?: 'groove' | 'blast';
+  /** Whole chords only. */
+  chord?: Chord;
 }
 
 const LOW_D = 38;
 const MIDDLE_D = 62;
-const pitchOf = (symbol: string): number => parseInt(symbol, 16);
-const isPitch = (symbol: string): boolean => /[0-9ab]/.test(symbol);
+/** Anything lower is felt more than heard, and not at all on small speakers. */
+const LOWEST_BASS = 26;
 
-/** How many steps a symbol is held, across bar lines. */
+/** How many steps a symbol is held. */
 function heldFrom(text: string, index: number): number {
   let end = index + 1;
   while (text[end] === '-') end += 1;
   return end - index;
 }
 
-/** The last symbol before (or at) `index` that names a chord. */
-function rootAt(text: string, index: number): string {
-  for (let i = index; i >= 0; i--) if (isPitch(text[i])) return text[i];
-  return '0';
-}
+/** Low roots, so that A, B flat and C are below the D and not high above it. */
+const rootOf = (chord: Chord): number => (CHORDS[chord][0] > 5 ? CHORDS[chord][0] - 12 : CHORDS[chord][0]);
 
 function drumsAt(part: PartName, bar: number, bars: number, step: number): Note[] {
   const notes: Note[] = [];
@@ -203,7 +180,66 @@ function drumsAt(part: PartName, bar: number, bars: number, step: number): Note[
   return notes;
 }
 
-/** Everything that starts on a step, for the whole band. Who is actually heard is up to the mixer. */
+function guitarsAt(part: PartName, bar: number, step: number, chord: Chord): Note[] {
+  const notes: Note[] = [];
+  const riff = RIFFS[part][bar % RIFFS[part].length];
+  const symbol = riff[step];
+  if (symbol === 'R' || symbol === 'o') {
+    const steps = heldFrom(riff, step);
+    const midi = LOW_D + rootOf(chord);
+    notes.push({ member: 'rhythm', instrument: symbol === 'R' ? 'chord' : 'chug', midi, steps });
+    // The bass follows the riff an octave below, but leaves the fastest picking to the guitar.
+    if (symbol === 'R' || step % 2 === 0) notes.push({ member: 'bass', instrument: 'bass', midi: midi - 12 < LOWEST_BASS ? midi : midi - 12, steps: Math.max(steps, 2) });
+  }
+  for (const [start, pitch, steps] of LEAD[part][bar % LEAD[part].length]) {
+    if (start !== step) continue;
+    notes.push({ member: 'lead', instrument: 'solo', midi: MIDDLE_D + pitch, steps });
+    if (isSung(part, bar)) notes.push({ member: 'lead', instrument: 'harmony', midi: MIDDLE_D + thirdBelow(pitch, chord), steps });
+  }
+  return notes;
+}
+
+/** The keyboards have a place of their own above the guitars: wide chords, a bell arpeggio, and the tune in the choir. */
+function keysAt(part: PartName, bar: number, step: number, chord: Chord): Note[] {
+  const notes: Note[] = [];
+  const add = (instrument: Instrument, pitch: number, steps: number) =>
+    notes.push({ member: 'keys', instrument, midi: MIDDLE_D + pitch, steps });
+  if (step === 0) for (const pitch of ladder(chord, 5, 4)) add('strings', pitch, 16);
+  if (part === 'solo') return notes; // Stay out of the way of the guitar.
+  const rungs = part === 'breakdown' ? ROLL : CASCADE;
+  const every = STEPS_PER_BAR / rungs.length;
+  if (step % every === 0) add('bells', ladder(chord, 12, 8)[rungs[step / every]], every);
+  if (isSung(part, bar)) for (const [start, pitch, steps] of LEAD[part][bar % LEAD[part].length]) if (start === step) add('choir', pitch + 12, steps);
+  return notes;
+}
+
+function vocalsAt(part: PartName, bar: number, step: number): Note[] {
+  const words = VOCALS[part]?.join('');
+  if (!words) return [];
+  const index = (bar * STEPS_PER_BAR + step) % words.length;
+  const word = words[index];
+  if (word !== 'G' && word !== 'S') return [];
+  return [{ member: 'vocals', instrument: word === 'G' ? 'growl' : 'scream', midi: 0, steps: heldFrom(words, index) }];
+}
+
+/**
+ * The festival's own music: bright, bouncy and at half the speed, but over the same chords. So the two can be
+ * heard at the same time, and yours can slowly push theirs out.
+ */
+function festivalAt(bar: number, step: number, chord: Chord): Note[] {
+  const notes: Note[] = [];
+  const add = (instrument: Instrument, midi: number, steps: number) => notes.push({ member: 'them', instrument, midi, steps, chord });
+  if (step === 0 || (step === 10 && bar % 2 === 1)) add('clubKick', 0, 4);
+  if (step === 8) add('clap', 0, 2);
+  if (step % 2 === 0) add('clubHat', 0, 1);
+  if ([0, 3, 6, 10, 12].includes(step)) add('stab', MIDDLE_D, step === 12 ? 4 : 2);
+  if (step === 0 || step === 6 || step === 10) add('subBass', LOW_D + rootOf(chord), 4);
+  const tune = [4, 2, 3, 1, 2, 4, 5, 4];
+  if (step % 2 === 0) add('pluck', MIDDLE_D + 12 + ladder(chord, 0, 6)[tune[step / 2]], 2);
+  return notes;
+}
+
+/** Everything that starts on a step, for everyone. Who is actually heard is up to the mixer. */
 export function notesAt(songStep: number): Note[] {
   const bar = barOf(songStep);
   const step = songStep - bar * STEPS_PER_BAR;
@@ -211,53 +247,15 @@ export function notesAt(songStep: number): Note[] {
 
   const { section, barInSection } = sectionAt(bar);
   const { part, bars } = section;
-  const notes = drumsAt(part, barInSection, bars, step);
-
-  const guitar = GUITAR[part].join('');
-  const index = (barInSection % GUITAR[part].length) * STEPS_PER_BAR + step;
-  const symbol = guitar[index];
-  const root = rootAt(guitar, index);
-  if (symbol !== '-' && symbol !== '.') {
-    const steps = heldFrom(guitar, index);
-    const pitch = symbol === 'x' ? 0 : pitchOf(root);
-    notes.push({ member: 'rhythm', instrument: isPitch(symbol) ? 'chord' : 'chug', midi: LOW_D + pitch, steps });
-    // The bass follows the riff an octave below, but leaves the fastest picking to the guitars.
-    if (steps > 1 || step % 2 === 0) {
-      notes.push({ member: 'bass', instrument: 'bass', midi: LOW_D - 12 + pitch, steps: Math.max(steps, 2) });
-    }
-  }
-
-  const tunes = TUNES[part];
-  for (const [start, pitch, steps] of tunes?.[barInSection % tunes.length] ?? []) {
-    if (start !== step) continue;
-    notes.push({ member: 'lead', instrument: 'solo', midi: MIDDLE_D + pitch, steps });
-    if (part === 'solo' || part === 'breakdown') continue;
-    // The choir holds the notes that the guitar only touches.
-    const isStorm = steps === 1;
-    if (!isStorm || step % 8 === 0) notes.push({ member: 'keys', instrument: 'choir', midi: MIDDLE_D + 12 + pitch, steps: isStorm ? 8 : steps });
-  }
-
-  const words = VOCALS[part]?.join('');
-  const word = words?.[index % words.length];
-  if (word === 'G' || word === 'S') {
-    notes.push({
-      member: 'vocals',
-      instrument: word === 'G' ? 'growl' : 'scream',
-      midi: 0,
-      steps: heldFrom(words!, index % words!.length),
-    });
-  }
-
-  if (step % 8 === 0 && !(step === 8 && rootAt(guitar, index - 1) === root)) {
-    const triad = TRIADS[root] ?? TRIADS['0'];
-    const steps = rootAt(guitar, index + 8) === root ? 16 - step : 8;
-    for (const pitch of triad) {
-      notes.push({ member: 'keys', instrument: 'strings', midi: MIDDLE_D - 12 + (pitch % 12), steps });
-      notes.push({ member: 'keys', instrument: 'strings', midi: MIDDLE_D + (pitch % 12), steps });
-    }
-  }
-  return notes;
+  const chord = PROGRESSIONS[part][barInSection];
+  return [
+    ...drumsAt(part, barInSection, bars, step),
+    ...guitarsAt(part, barInSection, step, chord),
+    ...keysAt(part, barInSection, step, chord),
+    ...vocalsAt(part, barInSection, step),
+    ...festivalAt(bar, step, chord),
+  ];
 }
 
-/** For the tests: every part must fill its section exactly. */
-export const GUITAR_PARTS = GUITAR;
+/** For the tests. */
+export const GUITAR_PARTS = RIFFS;

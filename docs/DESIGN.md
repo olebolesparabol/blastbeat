@@ -27,31 +27,44 @@ Epic, fast, deadpan. Metal is the hero *and* the butt of the joke.
 | Vocals | The scream | Wipes all enemy shots off the screen |
 | Keyboards (bonus) | Notes that find their own target | Only joins a full band |
 
-| Enemy | How the music becomes an attack |
-|---|---|
-| Pop fans | Identical, in sync, the same four moves for ever. They shoot on the beat, one here and one there, and light up first |
-| Jazz players | Never on the beat. They light up just before they shoot |
-| The reviewer (boss) | His ratings are the attack. The better you do, the more stars he sends. A bad review mutes a member |
+## The levels
+Each level belongs to a family of genres, with its own place, its own song and its own jokes. There are always four kinds of
+enemy: **small** ones who come in numbers, a **tank** who takes a beating, a **troublemaker** you have to hit first, and a **boss**.
 
-## The level is a song
-Intro, verse, chorus, second verse, second chorus, breakdown, solo, finale. About three minutes.
-It is all in `src/song/structure.ts`.
+| | 1. The festival | 2. The jazz club | 3. The car park |
+|---|---|---|---|
+| Genres | Pop and EDM | Jazz and R&B | Metalcore and nu metal |
+| Small | K-pop fans: identical, in sync, shoot on the beat | Finger-snapping kittens | Mosh pit kids |
+| Tank | The bass pusher: a guy behind a huge soundbox. Two bars of build-up, and then the drop | A bear with a double bass | A huge guy in even bigger trousers |
+| Troublemaker | The hype man: all others dance and shoot twice as much | A crooner who charms a member into not playing | A clean singer who heals in the chorus |
+| Boss | The DJ, who only presses Play | A very vain big band cat | The critic |
+| Our song | Melodic, full of arpeggios | Heavy and swinging, all about the guitar solo | Blastbeats and atmospheric black metal |
+| Chords | From Japan: Komuro, the royal road, Marunouchi | The classic 2-5-1 | |
+| Status | **Built** | Not started. The jazz cats are drawn | Not started. The critic is drawn, and his fight is built |
+
+**The takeover.** A level starts in *their* world with *their* music. With everyone who is won over, our blizzard rolls further in from the
+left, and our song pushes theirs out. The boss pushes back when he arrives, and the last part has to be won from him.
+
+**The critic** is a metal nerd with a ponytail and a goatee who only liked the demo. He reviews every level with 1 to 4 stars. Nobody gets five,
+until he is the last boss.
+
+The level is the song: `src/song/structure.ts`. The chords are in `src/song/chords.ts`.
 
 ## "Finished" means
-1. This one song, with this band and these enemies.
-2. Real art, and sound that Morten approves.
-3. Published on itch.io, and played by at least two people who aren't us.
+1. Level 1 is published on itch.io, and played by at least two people who aren't us. **Before** level 2 is started.
+2. Three levels, with the band following along from one to the next.
+3. Sound that Morten approves.
 
 Anything else goes on the list below until then.
 
 ## Later, maybe
-EDM with a build-up and a drop. Lift music as a fog. The metal purist as the last boss.
-A cowbell.
+Lift music as a fog. A cowbell.
 
 ## Where we are
 | Step | Question it answers | Status |
 |---|---|---|
 | 1. One page | Do we agree on the idea? | Done |
 | 2. Grey boxes | Is it fun? | Done, after two rounds of notes |
-| 3. One finished stage | Does it have the vibe? | **Pixel art is in. Morten plays and decides** |
-| 4. Publish | Do others like it? | |
+| 3. Level 1 | Does it have the vibe? | **Built. Morten plays and decides** |
+| 4. Publish level 1 | Do others like it? | |
+| 5. Levels 2 and 3 | Does it stay fun? | |
