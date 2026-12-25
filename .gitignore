@@ -1,0 +1,10 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.zip
+*.local
+*.bundle
+.DS_Store
+.vs/
+.vscode/
