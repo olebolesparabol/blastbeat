@@ -6,7 +6,8 @@ A side-scrolling arcade shooter. A storm has torn a festival stage loose, and th
 are in the way. Nobody dies: whoever you hit becomes a metal fan.
 
 ## The vibe
-Black and white, with one accent colour. **The accent colour always means danger**, and is used for nothing else.
+Black metal in a black and white world. **Fire is yours, candy hurts:** red, orange and yellow belong to the band, and the
+happy colours of pop and jazz are what you dodge. Enemy shots are also round with a white rim, so colour is never the only sign.
 Epic, fast, deadpan. Metal is the hero *and* the butt of the joke.
 
 ## How it plays
@@ -26,7 +27,7 @@ Epic, fast, deadpan. Metal is the hero *and* the butt of the joke.
 
 | Enemy | How the music becomes an attack |
 |---|---|
-| Pop fans | Identical, in sync, the same four moves for ever. They shoot on the one |
+| Pop fans | Identical, in sync, the same four moves for ever. They shoot on the beat, one here and one there, and light up first |
 | Jazz players | Never on the beat. They light up just before they shoot |
 | The reviewer (boss) | His ratings are the attack. The better you do, the more stars he sends. A bad review mutes a member |
 

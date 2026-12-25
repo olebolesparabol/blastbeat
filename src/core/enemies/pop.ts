@@ -1,4 +1,4 @@
-import { stepSeconds } from '../Beat';
+import { stepInBar, stepSeconds } from '../Beat';
 import { between } from '../random';
 import type { Wave } from '../../song/structure';
 import type { PopFan } from '../types';
@@ -28,14 +28,16 @@ export function addPopWave(world: World, wave: Wave): void {
   const places = formation(wave);
   const reach = Math.max(...places.map(({ y }) => Math.abs(y))) + 40;
   const middle = between(world.random, reach + world.tuning.pop.moveDistance, FIELD.height - reach);
-  places.forEach(({ x, y }, i) =>
+  places.forEach(({ x, y }) =>
     world.addEnemy({
       kind: 'pop',
       x: FIELD.width + 30 + x,
       y: middle + y,
       radius: 15,
       health: world.tuning.pop.health,
-      shoots: !wave.calm && i % 2 === 0,
+      calm: wave.calm ?? false,
+      shotStep: null,
+      aiming: false,
       move: 0,
       vx: 0,
       vy: 0,
@@ -44,9 +46,15 @@ export function addPopWave(world: World, wave: Wave): void {
   );
 }
 
-/** They only move on the beat, all of them, in the same direction. */
+/** How many steps before a shot it lights up. */
+const WARNING = 4;
+
+/**
+ * They move as one, but each picks its own beat to shoot on. So the shots are scattered,
+ * and there is always a way through.
+ */
 export function onPopStep(world: World, fan: PopFan, step: number): void {
-  const { moveDistance, bulletSpeed, barsBetweenShots } = world.tuning.pop;
+  const { moveDistance, bulletSpeed, shotChance } = world.tuning.pop;
   if (step % 4 === 0) {
     const { x, y } = DANCE[fan.move % DANCE.length];
     fan.moveSeconds = stepSeconds(world.tuning.music.beatsPerMinute) * 2;
@@ -54,9 +62,15 @@ export function onPopStep(world: World, fan: PopFan, step: number): void {
     fan.vy = (y * moveDistance) / fan.moveSeconds;
     fan.move += 1;
   }
-  const onTheOne = step % (16 * barsBetweenShots) === 0;
+  const now = stepInBar(step);
+  if (now === 0) {
+    const shoots = !fan.calm && world.random() < shotChance;
+    fan.shotStep = shoots ? 4 + 4 * Math.floor(world.random() * 3) : null; // Never on the one: that beat is the warning.
+  }
   // From too close, there would be no time to react.
-  if (onTheOne && fan.shoots && fan.x < FIELD.width && fan.x > world.stage.x + 180) {
+  const canShoot = fan.shotStep !== null && fan.x < FIELD.width && fan.x > world.stage.x + 180;
+  fan.aiming = canShoot && now < fan.shotStep! && fan.shotStep! - now <= WARNING;
+  if (canShoot && now === fan.shotStep) {
     world.addHazard({ kind: 'plink', x: fan.x - 15, y: fan.y, vx: -bulletSpeed, vy: 0, radius: 7 });
   }
 }

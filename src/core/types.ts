@@ -31,8 +31,12 @@ interface EnemyBase extends Thing {
 
 export interface PopFan extends EnemyBase {
   kind: 'pop';
-  /** Only some of the group shoot, so there is always a gap. */
-  shoots: boolean;
+  /** The first ones only dance. */
+  calm: boolean;
+  /** The step of this bar where it shoots, or null if it doesn't. */
+  shotStep: number | null;
+  /** True just before it shoots, so the player can see it coming. */
+  aiming: boolean;
   /** Which move of the dance comes next. */
   move: number;
   vx: number;

@@ -17,6 +17,23 @@ describe('pop fans', () => {
     expect(new Set(moves).size).toBe(1);
   });
 
+  it('shoot one by one, on the beat, and light up first', () => {
+    const world = newWorld(['drums'], seededRandom(8));
+    addPopWave(world, { bar: 0, enemy: 'pop', count: 9, shape: 'line' });
+    const shotsPerBeat: number[] = [];
+    for (let i = 0; i < 6 / STEP; i++) {
+      world.stage.safeSeconds = 9;
+      const aiming = world.enemies.filter((enemy) => enemy.kind === 'pop' && enemy.aiming).length;
+      const shots = world.step(STEP, input()).filter(({ type }) => type === 'enemyShot').length;
+      if (shots === 0) continue;
+      expect(stepInBar(Math.floor(world.beat.position)) % 4).toBe(0);
+      expect(aiming).toBeGreaterThanOrEqual(shots);
+      shotsPerBeat.push(shots);
+    }
+    expect(shotsPerBeat.length).toBeGreaterThan(4);
+    expect(Math.max(...shotsPerBeat)).toBeLessThan(6);
+  });
+
   it('are worth more to a bigger band', () => {
     const convert = (world: ReturnType<typeof newWorld>) => {
       addPopWave(world, { bar: 0, enemy: 'pop', count: 1, shape: 'line' });

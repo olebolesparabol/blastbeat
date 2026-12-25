@@ -2,7 +2,10 @@ import Phaser from 'phaser';
 import type { Member } from '../core/types';
 import { FIELD } from '../tuning';
 
-/** Black and white, and one accent colour that always means danger. */
+/**
+ * The world is black and white. Colour tells you whose side something is on:
+ * fire (red, orange, yellow) is the band's, and candy colours hurt.
+ */
 export const THEME = {
   background: 0x0b0b0d,
   far: 0x17171b,
@@ -10,7 +13,16 @@ export const THEME = {
   enemy: 0x8a8a92,
   enemyLight: 0xc9c9d0,
   band: 0xf4f4f0,
-  danger: 0xff3b30,
+  laser: 0xff2a1f,
+  bomb: 0xffa31a,
+  spark: 0xffd84a,
+  /** One per fan, so a group looks like a pop video. */
+  pop: [0xff6ad5, 0x5ce1ff, 0xb78cff],
+  popShot: 0xff8ae2,
+  jazz: 0x2fd6b5,
+  jazzShot: 0x4df0d0,
+  /** Sour. */
+  reviewer: 0xb6e82e,
   text: '#f4f4f0',
   muted: '#8f8f98',
   ink: '#0b0b0d',

@@ -32,7 +32,7 @@ export const RANGES: { [Group in keyof Tuning]: { [Key in keyof Tuning[Group]]: 
     health: [1, 30, 1, 'Health'],
     moveDistance: [10, 120, 2, 'Size of a dance step'],
     bulletSpeed: [80, 600, 10, 'Bullet speed'],
-    barsBetweenShots: [1, 8, 1, 'Bars between shots'],
+    shotChance: [0, 1, 0.05, 'Chance to shoot, per fan and bar'],
     fans: [1, 20, 1, 'Fans won'],
   },
   jazz: {

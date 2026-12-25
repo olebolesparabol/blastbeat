@@ -123,14 +123,14 @@ export class GreyBoxView {
   private drawShots(): void {
     const { pen, world } = this;
     for (const { kind, x, y } of world.shots) {
-      if (kind === 'bullet') pen.fillStyle(THEME.band).fillRect(x - 9, y - 2, 18, 4);
-      else if (kind === 'grenade') pen.fillStyle(THEME.band).fillCircle(x, y, 8);
-      else pen.fillStyle(THEME.band).fillCircle(x, y, 5).fillRect(x + 3, y - 14, 2, 14);
+      if (kind === 'bullet') pen.fillStyle(THEME.laser).fillRect(x - 11, y - 2, 22, 4);
+      else if (kind === 'grenade') pen.fillStyle(THEME.bomb).fillCircle(x, y, 8).fillStyle(THEME.spark).fillCircle(x + 3, y - 3, 3);
+      else pen.fillStyle(THEME.spark).fillCircle(x, y, 5).fillRect(x + 3, y - 14, 2, 14);
     }
     if (world.lead.beamSteps > 0) {
       const { x, y } = world.stage;
       const half = world.tuning.lead.beamHalfHeight;
-      pen.fillStyle(0xffffff, 0.25).fillRect(x + 40, y - half * 1.8, FIELD.width, half * 3.6);
+      pen.fillStyle(THEME.laser, 0.45).fillRect(x + 40, y - half * 1.8, FIELD.width, half * 3.6);
       pen.fillStyle(0xffffff).fillRect(x + 40, y - half * 0.7, FIELD.width, half * 1.4);
     }
   }
@@ -140,18 +140,19 @@ export class GreyBoxView {
     const { x, y, radius } = enemy;
     switch (enemy.kind) {
       case 'pop':
-        pen.fillStyle(enemy.shoots ? THEME.enemyLight : THEME.enemy).fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        pen.fillStyle(THEME.pop[enemy.id % THEME.pop.length]).fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        if (enemy.aiming) pen.lineStyle(3, 0xffffff).strokeRect(x - radius, y - radius, radius * 2, radius * 2);
         this.letter('P', x, y, 14, THEME.ink);
         break;
       case 'jazz':
-        pen.fillStyle(THEME.enemy).fillEllipse(x, y, radius * 2.1, radius * 2.4);
+        pen.fillStyle(THEME.jazz).fillEllipse(x, y, radius * 2.1, radius * 2.4);
         pen.fillRect(x - 24, y - radius - 4, 48, 6).fillRect(x - 14, y - radius - 16, 28, 14); // The hat.
-        if (enemy.aiming) pen.lineStyle(4, THEME.danger).strokeCircle(x, y, radius + 9);
+        if (enemy.aiming) pen.lineStyle(4, 0xffffff).strokeCircle(x, y, radius + 9);
         this.letter('J', x, y + 2, 16, THEME.ink);
         break;
       case 'reviewer': {
         for (const lane of enemy.lanes) {
-          pen.fillStyle(THEME.danger, 0.1 + nod * 0.12).fillRect(0, laneY(lane) - LANE_HEIGHT / 2 + 8, FIELD.width, LANE_HEIGHT - 16);
+          pen.fillStyle(THEME.reviewer, 0.08 + nod * 0.12).fillRect(0, laneY(lane) - LANE_HEIGHT / 2 + 8, FIELD.width, LANE_HEIGHT - 16);
         }
         pen.fillStyle(THEME.enemyLight).fillRect(x - radius, y - radius, radius * 2, radius * 2.2);
         pen.lineStyle(4, THEME.background).strokeCircle(x - 16, y - 12, 14).strokeCircle(x + 20, y - 12, 14);
@@ -168,15 +169,16 @@ export class GreyBoxView {
   private drawHazards(): void {
     const { pen } = this;
     for (const { kind, x, y, radius } of this.world.hazards) {
-      if (kind === 'star') this.star(x, y, radius * 1.15, true, THEME.danger);
+      if (kind === 'star') this.star(x, y, radius * 1.15, true, THEME.reviewer);
       else if (kind === 'hollowStar') this.star(x, y, radius * 1.15, false, THEME.enemy);
       else if (kind === 'page') {
-        pen.fillStyle(THEME.danger).fillRect(x - 13, y - 17, 26, 34);
+        pen.fillStyle(THEME.reviewer).fillRect(x - 13, y - 17, 26, 34);
         pen.lineStyle(2, THEME.background);
         for (let i = -10; i <= 10; i += 6) pen.lineBetween(x - 8, y + i, x + 8, y + i);
       } else {
-        pen.fillStyle(THEME.danger).fillCircle(x, y, radius);
-        pen.fillStyle(0xffffff).fillCircle(x, y, radius * 0.4);
+        const color = kind === 'plink' ? THEME.popShot : kind === 'blueNote' ? THEME.jazzShot : THEME.reviewer;
+        // Round, with a white rim: the band's own shots never look like this, even without the colours.
+        pen.fillStyle(0xffffff).fillCircle(x, y, radius + 2).fillStyle(color).fillCircle(x, y, radius);
       }
     }
   }
@@ -201,7 +203,9 @@ export class GreyBoxView {
     for (const boom of this.booms) {
       boom.age += seconds;
       const share = boom.age / 0.3;
-      pen.lineStyle(6 * (1 - share) + 1, 0xffffff, Math.max(0, 1 - share)).strokeCircle(boom.x, boom.y, world.tuning.bass.radius * Math.min(1, 0.4 + share));
+      const reach = world.tuning.bass.radius * Math.min(1, 0.4 + share);
+      pen.fillStyle(THEME.bomb, Math.max(0, 0.5 - share / 2)).fillCircle(boom.x, boom.y, reach);
+      pen.lineStyle(6 * (1 - share) + 1, THEME.spark, Math.max(0, 1 - share)).strokeCircle(boom.x, boom.y, reach);
     }
     this.booms = this.booms.filter(({ age }) => age < 0.3);
     this.screamAge += seconds;
