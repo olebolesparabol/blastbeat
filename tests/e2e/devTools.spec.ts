@@ -39,10 +39,13 @@ test('a slider changes the game at once, and Save writes the file without a relo
   const original = readFileSync(TUNING_FILE, 'utf8');
   try {
     await page.keyboard.press('t');
-    await page.getByText('stage', { exact: true }).click();
+    await page.getByText('Stage', { exact: true }).click();
     const speed = page.locator('[data-path="stage.speed"]');
     await speed.fill('600');
     expect(await page.evaluate(() => (window as any).game.scene.getScene('Game').world.tuning.stage.speed)).toBe(600);
+    await page.getByText('Stage', { exact: true }).click();
+    await page.getByText('Bass pusher (tank)').click();
+    await page.getByText('Hype man').click();
     await page.screenshot({ path: 'test-results/sliders.png' });
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.locator('.dev-toast')).toHaveText('Saved in tuning.json');
@@ -50,6 +53,7 @@ test('a slider changes the game at once, and Save writes the file without a relo
 
     await page.waitForTimeout(800); // A reload would have sent us back to the menu.
     expect(await page.evaluate(() => (window as any).game.scene.isActive('Game'))).toBe(true);
+    await page.getByText('Stage', { exact: true }).click();
     await speed.fill('300');
     await page.getByRole('button', { name: 'Back to saved' }).click();
     await expect(speed).toHaveValue('600');

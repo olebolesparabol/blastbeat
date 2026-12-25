@@ -11,7 +11,7 @@
 .dev-panel { right: 0; top: 0; bottom: 0; width: 290px; padding: 12px; overflow-y: auto; }
 .dev-head { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .dev-head select { flex: 1 0 100%; }
-.dev-panel summary { padding: 6px 0; font-weight: 700; text-transform: capitalize; cursor: pointer; }
+.dev-panel summary { padding: 6px 0; font-weight: 700; cursor: pointer; }
 .dev-panel label { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin: 4px 0 8px; font-size: 13px; }
 .dev-panel input { grid-column: 1 / -1; width: 100%; margin: 2px 0; accent-color: #f4f4f0; }
 .dev-note button, .dev-head button, .dev-head select { padding: 7px 12px; font: inherit; color: #f4f4f0; background: #34343c; border: 1px solid #55555e; cursor: pointer; }

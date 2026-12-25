@@ -3,6 +3,28 @@ import type { Tuning } from '../tuning';
 /** From, to, and the size of one step. */
 type Range = readonly [from: number, to: number, step: number, label: string];
 
+/** What the groups are called on the panel. */
+export const TITLES: Record<keyof Tuning, string> = {
+  stage: 'Stage',
+  band: 'Band',
+  drums: 'Drums',
+  rhythm: 'Rhythm guitar',
+  bass: 'Bass',
+  lead: 'Lead guitar',
+  vocals: 'Vocals',
+  keys: 'Keyboards',
+  crowd: 'All enemies',
+  pop: 'K-pop fans',
+  sub: 'Bass pusher (tank)',
+  hype: 'Hype man',
+  dj: 'The DJ (boss)',
+  jazz: 'Jazz cats (level 2)',
+  reviewer: 'The critic (level 3)',
+  review: 'Stars',
+  music: 'Music',
+  effects: 'Effects',
+};
+
 /** Every number in tuning.json must have a slider. The compiler complains if one is missing. */
 export const RANGES: { [Group in keyof Tuning]: { [Key in keyof Tuning[Group]]: Range } } = {
   stage: {
@@ -38,8 +60,17 @@ export const RANGES: { [Group in keyof Tuning]: { [Key in keyof Tuning[Group]]: 
     shotChance: [0, 1, 0.05, 'Chance to shoot, per fan and bar'],
     fans: [1, 20, 1, 'Fans won'],
   },
-  sub: { health: [5, 200, 5, 'Health'], waveSpeed: [80, 600, 10, 'Shock wave speed'], fans: [1, 50, 1, 'Fans won'] },
-  hype: { health: [1, 100, 1, 'Health'], fans: [1, 50, 1, 'Fans won'] },
+  sub: {
+    health: [5, 200, 5, 'Health'],
+    restBeats: [0, 12, 1, 'Beats of rest after each drop'],
+    waveSpeed: [80, 600, 10, 'Shock wave speed'],
+    fans: [1, 50, 1, 'Fans won'],
+  },
+  hype: {
+    health: [1, 100, 1, 'Health'],
+    hideDistance: [0, 150, 5, 'How far behind the crowd he hides'],
+    fans: [1, 50, 1, 'Fans won'],
+  },
   dj: {
     health: [50, 2500, 50, 'Health (next game)'],
     wallSpeed: [80, 600, 5, 'Speed of the wall'],

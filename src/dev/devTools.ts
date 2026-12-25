@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GameScene, newGame, TUNING } from '../scenes/GameScene';
 import { SECTION_STARTS, SECTIONS, sectionAt } from '../song/structure';
-import { RANGES } from './sliders';
+import { RANGES, TITLES } from './sliders';
 import './devTools.css';
 
 type Values = Record<string, Record<string, number>>;
@@ -151,7 +151,7 @@ class DevTools {
     const values = TUNING as unknown as Values;
     for (const [group, ranges] of Object.entries(RANGES)) {
       const box = element('details');
-      box.append(element('summary', { textContent: group }));
+      box.append(element('summary', { textContent: TITLES[group as keyof typeof TITLES] }));
       for (const [key, [min, max, step, label]] of Object.entries(ranges)) {
         const row = element('label');
         const number = element('output');

@@ -22,6 +22,11 @@ npm run dev
 | Pause, mute | | P, M |
 | Leave a note, tuning sliders | | F, T |
 
+## Tune it
+
+Press T while playing. Sliders change the game at once, and Save writes them to `src/tuning.json`. "Jump to…" takes you to any part of
+the song. Who arrives when is in `src/song/structure.ts`.
+
 ## Change the art
 
 Every picture is drawn by code in `tools/art`. After a change, run this (it needs Python):
