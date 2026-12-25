@@ -1,6 +1,7 @@
 {
   "name": "blastbeat",
   "private": true,
+  "license": "SEE LICENSE IN README.md",
   "version": "0.1.0",
   "type": "module",
   "scripts": {

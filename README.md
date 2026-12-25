@@ -46,3 +46,21 @@ npm run robot                     # how hard is it? Three robots play 60 games e
 npx playwright install chromium   # once
 npm run test:e2e                  # plays the game in a real browser
 ```
+
+## License
+
+© 2026 Morten Kristiansen. **Free to use, share and change, as long as you give credit and don't make money from it.**
+
+There are two licenses that say the same thing, because one is made for programs and the other for art:
+
+| What | License |
+|---|---|
+| **The code**: everything that isn't listed below | [PolyForm Noncommercial 1.0.0](LICENSE) |
+| **The art, the music and the story**: `public/assets/`, `tools/art/`, `src/song/festivalSong.ts`, `src/song/jazzSong.ts`, `src/levels/`, `docs/`, `playtest/`, and the characters, the logo and the texts wherever they appear | [CC BY-NC 4.0](LICENSE-ART.txt) |
+
+**How to give credit:** "Based on Blastbeat by Morten Kristiansen", with a link to this repository. Keep the license files with any copy.
+
+**Do you want to make money with it?** Then you need a separate, paid agreement first. That goes for selling it, putting ads in it, and using
+it in a product. [Open an issue](https://github.com/olebolesparabol/blastbeat/issues) and tell me what you have in mind.
+
+Phaser and the fonts have licenses of their own, which follow the game in [third-party-licenses.txt](public/third-party-licenses.txt).
