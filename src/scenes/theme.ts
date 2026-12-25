@@ -1,60 +1,73 @@
+import '@fontsource/jacquard-12/latin.css';
+import '@fontsource/jersey-10/latin.css';
 import Phaser from 'phaser';
 import type { Member } from '../core/types';
-import { FIELD } from '../tuning';
+import { SCREEN } from './view/screen';
 
 /**
  * The world is black and white. Colour tells you whose side something is on:
  * fire (red and orange) is the band's, and candy colours hurt. Gold stars are the reviewer's.
  */
 export const THEME = {
-  background: 0x0b0b0d,
-  far: 0x17171b,
-  near: 0x222228,
-  enemy: 0x8a8a92,
-  enemyLight: 0xc9c9d0,
-  band: 0xf4f4f0,
+  background: 0x0d0e14,
+  dark: 0x1e1e28,
+  grey: 0x626272,
+  light: 0xa0a0ae,
+  white: 0xf0f0ec,
   laser: 0xff2a1f,
-  chop: 0xff6a2a,
-  bomb: 0xffa31a,
-  spark: 0xffd84a,
-  /** One per fan, so a group looks like a pop video. */
-  pop: [0xff6ad5, 0x5ce1ff, 0xb78cff],
-  popShot: 0xff8ae2,
-  jazz: 0x2fd6b5,
-  jazzShot: 0x4df0d0,
+  laserDark: 0x960e14,
+  bomb: 0xff8c1a,
   gold: 0xffcf33,
-  /** Sour. */
-  reviewer: 0xb6e82e,
-  text: '#f4f4f0',
+  text: '#f0f0ec',
   goldText: '#ffcf33',
-  muted: '#8f8f98',
-  ink: '#0b0b0d',
-  font: '"Arial Black", "Segoe UI Black", Impact, sans-serif',
-  plainFont: '"Segoe UI", "Helvetica Neue", Arial, sans-serif',
+  muted: '#a0a0ae',
+  title: '"Jacquard 12"',
+  plain: '"Jersey 10"',
 };
 
-export const MEMBER_LOOKS: Record<Member, { letter: string; name: string; does: string; seat: number }> = {
-  drums: { letter: 'D', name: 'DRUMS', does: 'a blastbeat of bullets', seat: 0 },
-  rhythm: { letter: 'R', name: 'RHYTHM GUITAR', does: 'chops that spread out to both sides', seat: -24 },
-  bass: { letter: 'B', name: 'BASS', does: 'grenades on the beat', seat: -48 },
-  lead: { letter: 'L', name: 'LEAD GUITAR', does: 'a solo that cuts through a whole line', seat: 24 },
-  vocals: { letter: 'V', name: 'VOCALS', does: 'press Shift or right-click to scream', seat: 48 },
-  keys: { letter: 'K', name: 'KEYBOARDS', does: 'notes that find their own target', seat: -72 },
+export const MEMBER_NAMES: Record<Member, { name: string; does: string }> = {
+  drums: { name: 'Drums', does: 'A blastbeat of lasers' },
+  rhythm: { name: 'Rhythm guitar', does: 'Chops that spread out to both sides' },
+  bass: { name: 'Bass', does: 'Bombs that go off on the beat' },
+  lead: { name: 'Lead guitar', does: 'A solo that burns through a whole line' },
+  vocals: { name: 'Vocals', does: 'Press Shift or right-click to scream' },
+  keys: { name: 'Keyboards', does: 'Notes that find their own target' },
 };
 
-export function addText(scene: Phaser.Scene, x: number, y: number, text: string, size: number, options: { color?: string; plain?: boolean } = {}): Phaser.GameObjects.Text {
+/** The fonts must be ready before the first text is drawn, because a canvas doesn't update itself later. */
+export const loadFonts = (): Promise<unknown> =>
+  Promise.all([document.fonts.load(`${TITLE_SIZE}px ${THEME.title}`), document.fonts.load(`${PLAIN_SIZE}px ${THEME.plain}`)]);
+
+/**
+ * The sizes where one dot of the letters is exactly one pixel. Any other size is blurry.
+ * They come from the font files: the size of the em square divided by the size of a dot.
+ */
+const TITLE_SIZE = 1260 / 60;
+const PLAIN_SIZE = 1400 / 75;
+
+interface TextOptions {
+  color?: string;
+  title?: boolean;
+  /** How many times bigger than the font's own size. */
+  scale?: number;
+}
+
+export function addText(scene: Phaser.Scene, x: number, y: number, text: string, options: TextOptions = {}): Phaser.GameObjects.Text {
+  const size = (options.title ? TITLE_SIZE : PLAIN_SIZE) * (options.scale ?? 1);
   return scene.add
     .text(x, y, text, {
-      fontFamily: options.plain ? THEME.plainFont : THEME.font,
+      fontFamily: options.title ? THEME.title : THEME.plain,
       fontSize: `${size}px`,
       color: options.color ?? THEME.text,
+      stroke: '#0d0e14',
+      strokeThickness: 2,
       align: 'center',
     })
     .setOrigin(0.5);
 }
 
-export const addLine = (scene: Phaser.Scene, y: number, text: string, size: number, options = {}): Phaser.GameObjects.Text =>
-  addText(scene, FIELD.width / 2, y, text, size, options);
+export const addLine = (scene: Phaser.Scene, y: number, text: string, options: TextOptions = {}): Phaser.GameObjects.Text =>
+  addText(scene, SCREEN.width / 2, y, text, options);
 
 /** Runs `action` once, on the first click, tap or press of Space. A key that is still held from before doesn't count. */
 export function onContinue(scene: Phaser.Scene, action: () => void): void {

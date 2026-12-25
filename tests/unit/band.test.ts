@@ -2,10 +2,30 @@ import { describe, expect, it } from 'vitest';
 import { hitWith, newWorld, run, STEP, input, types } from '../helpers';
 
 describe('the band', () => {
-  it('loses the last member who joined, and the drummer stays', () => {
+  it('loses exactly the one who was hit', () => {
+    for (const member of ['rhythm', 'bass', 'lead', 'vocals', 'keys'] as const) {
+      const world = newWorld(['drums', 'rhythm', 'bass', 'lead', 'vocals', 'keys']);
+      expect(hitWith(world, 'plink', member)).toContainEqual({ type: 'fellOff', member });
+      expect(world.band.members).not.toContain(member);
+      expect(world.band.members).toHaveLength(5);
+    }
+  });
+
+  it('never loses the drummer: if he is hit, the last to join falls', () => {
     const world = newWorld(['drums', 'bass', 'lead']);
-    expect(hitWith(world, 'plink')).toContainEqual({ type: 'fellOff', member: 'lead' });
+    expect(hitWith(world, 'plink', 'drums')).toContainEqual({ type: 'fellOff', member: 'lead' });
     expect(world.band.members).toEqual(['drums', 'bass']);
+  });
+
+  it('can not be hit where nobody stands', () => {
+    const world = newWorld(['drums']);
+    expect(types(hitWith(world, 'plink', 'vocals'))).toEqual([]);
+  });
+
+  it('is shielded by the deck', () => {
+    const world = newWorld(['drums', 'bass', 'vocals']);
+    expect(types(hitWith(world, 'plink', 'deck'))).toEqual(['blocked']);
+    expect(world.hazards).toHaveLength(0);
   });
 
   it('is safe for a moment after a hit', () => {
@@ -35,7 +55,7 @@ describe('the band', () => {
   it('loses a member who is not caught in time', () => {
     const world = newWorld(['drums', 'bass']);
     hitWith(world, 'plink');
-    world.stage.x = 60;
+    world.stage.x = 140;
     expect(types(run(world, world.tuning.band.catchSeconds + 0.1, { moveX: -1, moveY: 1 }))).toContain('leftBand');
   });
 
@@ -49,8 +69,8 @@ describe('the band', () => {
   });
 
   it('is silenced by a bad review, but loses nobody', () => {
-    const world = newWorld(['drums', 'bass'], () => 0.99);
-    expect(hitWith(world, 'page')).toContainEqual({ type: 'muted', member: 'bass' });
+    const world = newWorld(['drums', 'bass']);
+    expect(hitWith(world, 'page', 'bass')).toContainEqual({ type: 'muted', member: 'bass' });
     expect(world.band.members).toHaveLength(2);
     expect(world.band.canPlay('bass')).toBe(false);
     world.band.update(world.tuning.band.muteSeconds + 0.1);

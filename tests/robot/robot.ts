@@ -1,6 +1,7 @@
 import { STEP_SECONDS } from '../../src/core/FixedStep';
 import { between, seededRandom, type Random } from '../../src/core/random';
 import type { Member, PlayerInput } from '../../src/core/types';
+import { gapToStage } from '../../src/core/stageShape';
 import { World } from '../../src/core/World';
 import { FIELD, type Tuning } from '../../src/tuning';
 
@@ -45,19 +46,19 @@ function decide(world: World, seen: Seen, skill: Skill, noticing: boolean): [num
   const cost = ([dx, dy]: number[]): number => {
     let total = 0;
     for (const t of [0.12, 0.3, 0.5]) {
-      const x = Math.min(Math.max(stage.x + dx * tuning.stage.speed * t, 60), FIELD.width * 0.75);
-      const y = Math.min(Math.max(stage.y + dy * tuning.stage.speed * t, 40), FIELD.height - 40);
+      const x = Math.min(Math.max(stage.x + dx * tuning.stage.speed * t, 140), FIELD.width * 0.68);
+      const y = Math.min(Math.max(stage.y + dy * tuning.stage.speed * t, 80), FIELD.height - 50);
       if (noticing) {
         for (const threat of seen.threats) {
           const later = t + skill.reaction;
-          const gap = Math.hypot(threat.x + threat.vx * later - x, threat.y + threat.vy * later - y) - threat.radius - tuning.stage.hitRadius;
+          const gap = gapToStage({ x: threat.x + threat.vx * later, y: threat.y + threat.vy * later }, { x, y }) - threat.radius;
           if (gap < 34) total += (34 - gap) * (gap < 6 ? 12 : 3);
         }
       }
-      if (seen.pickup) total += Math.hypot(seen.pickup.x - x, seen.pickup.y - y) * 0.5;
+      if (seen.pickup) total += gapToStage(seen.pickup, { x, y }) * 0.5;
       else {
         const target = seen.enemies.reduce((best, e) => (Math.abs(e.y - stage.y) < Math.abs(best.y - stage.y) ? e : best), seen.enemies[0] ?? { x: 0, y: FIELD.height / 2 });
-        total += Math.abs(target.y - y) * 0.25 + Math.abs(200 - x) * 0.15;
+        total += Math.abs(target.y - y) * 0.25 + Math.abs(220 - x) * 0.15;
       }
     }
     return total;
@@ -101,7 +102,7 @@ export function play(tuning: Tuning, skill: Skill, seed: number, start?: { bar: 
       if (steps % 96 === 0) noticing = random() >= skill.distracted;
       const seen = memory[Math.max(0, memory.length - 1 - delay)];
       [input.moveX, input.moveY] = decide(world, seen, skill, noticing);
-      input.scream = seen.threats.filter(({ x, y }) => Math.hypot(x - world.stage.x, y - world.stage.y) < 170).length >= 3;
+      input.scream = seen.threats.filter(({ x, y }) => Math.hypot(x - world.stage.x, y - world.stage.y) < 220).length >= 3;
     }
     for (const event of world.step(STEP_SECONDS, input)) {
       if (event.type === 'section') section = event.name;

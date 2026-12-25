@@ -52,7 +52,7 @@ export function onReviewerStep(world: World, boss: Reviewer, step: number): void
   if (turn === 1 && now === 0) {
     for (const lane of LANES) {
       const kind = boss.lanes.includes(lane) ? 'star' : 'hollowStar';
-      world.addHazard({ kind, x: boss.x - 40, y: laneY(lane), vx: -world.tuning.reviewer.starSpeed, vy: 0, radius: 36 });
+      world.addHazard({ kind, x: boss.x - 40, y: laneY(lane), vx: -world.tuning.reviewer.starSpeed, vy: 0, radius: 30 });
     }
     boss.lanes = [];
   }
@@ -63,8 +63,9 @@ export function onReviewerStep(world: World, boss: Reviewer, step: number): void
   if (turn === 3 && (now === 0 || now === 8)) {
     const { spreadSpeed } = world.tuning.reviewer;
     const middle = Math.atan2(world.stage.y - boss.y, world.stage.x - boss.x);
-    for (const i of now === 0 ? [-2, -1, 0, 1, 2] : [-1.5, -0.5, 0.5, 1.5]) {
-      const angle = middle + i * 0.2;
+    // Far enough apart that the whole band can slip through.
+    for (const i of now === 0 ? [-1, 0, 1] : [-0.5, 0.5]) {
+      const angle = middle + i * 0.32;
       world.addHazard({
         kind: 'quote',
         x: boss.x - 40,

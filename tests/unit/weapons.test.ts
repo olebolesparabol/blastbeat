@@ -75,8 +75,8 @@ describe('weapons', () => {
   });
 
   it('are gone when the member who plays them is silenced', () => {
-    const world = newWorld(['drums'], () => 0);
-    hitWith(world, 'page');
+    const world = newWorld(['drums']);
+    hitWith(world, 'page', 'drums');
     run(world, BAR / 4, { play: true });
     expect(world.shots).toHaveLength(0);
   });
@@ -84,6 +84,6 @@ describe('weapons', () => {
   it('never move further in one step than they are wide', () => {
     const { tuning } = newWorld();
     expect(tuning.drums.speed / 120).toBeLessThan(2 * 5);
-    expect(tuning.reviewer.starSpeed / 120).toBeLessThan(2 * tuning.stage.hitRadius);
+    expect(tuning.reviewer.starSpeed / 120).toBeLessThan(20);
   });
 });

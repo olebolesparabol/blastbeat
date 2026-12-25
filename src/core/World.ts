@@ -7,6 +7,7 @@ import { addPopWave, movePop, onPopStep } from './enemies/pop';
 import { addReviewer, moveReviewer, onReviewerStep, starsFor } from './enemies/reviewer';
 import { Pickups } from './Pickups';
 import type { Random } from './random';
+import { bodyOf, SEATS, touchesBody, touchesDeck } from './stageShape';
 import type { Enemy, GameEvent, Hazard, Member, PlayerInput, Shot, Thing } from './types';
 import { GRAVITY, playBass } from './weapons/bass';
 import { playDrums } from './weapons/drums';
@@ -37,7 +38,7 @@ export class World {
   /** The score. Each one is worth more the bigger the band is. */
   fans = 0;
   encores: number;
-  readonly stage = { id: 0, x: 180, y: FIELD.height / 2, radius: 0, safeSeconds: 0 };
+  readonly stage = { x: 200, y: FIELD.height / 2, safeSeconds: 0 };
   readonly band: Band;
   readonly beat: Beat;
   readonly lead = new LeadGuitar();
@@ -68,7 +69,6 @@ export class World {
     this.events = [];
     if (this.phase !== 'playing') return this.events;
     this.playing = input.play;
-    this.stage.radius = this.tuning.stage.hitRadius;
     this.stage.safeSeconds = Math.max(0, this.stage.safeSeconds - dt);
     this.moveStage(dt, input);
     this.band.update(dt);
@@ -126,8 +126,8 @@ export class World {
     const wantY = target ? target.y - stage.y : moveY * reach;
     const distance = Math.hypot(wantX, wantY);
     const scale = distance > reach ? reach / distance : 1;
-    stage.x = Math.min(Math.max(stage.x + wantX * scale, 60), FIELD.width * 0.75);
-    stage.y = Math.min(Math.max(stage.y + wantY * scale, 40), FIELD.height - 40);
+    stage.x = Math.min(Math.max(stage.x + wantX * scale, 140), FIELD.width * 0.68);
+    stage.y = Math.min(Math.max(stage.y + wantY * scale, 80), FIELD.height - 50);
   }
 
   private moveShots(dt: number): void {
@@ -177,7 +177,10 @@ export class World {
       else moveReviewer(enemy, dt);
     }
     this.enemies = this.enemies.filter(({ x }) => x > -60);
-    if (this.enemies.some((enemy) => touches(enemy, this.stage))) this.hitStage();
+    for (const enemy of this.enemies) {
+      const member = this.touchedMember(enemy);
+      if (member) this.hitMember(member);
+    }
   }
 
   private moveHazards(dt: number): void {
@@ -193,26 +196,43 @@ export class World {
     }
     this.hazards = this.hazards.filter(({ x, y }) => x > -50 && x < FIELD.width + 60 && y > -50 && y < FIELD.height + 50);
 
-    const hit = this.hazards.find((hazard) => hazard.kind !== 'hollowStar' && touches(hazard, this.stage));
-    if (!hit || this.stage.safeSeconds > 0) return;
-    this.hazards = this.hazards.filter((hazard) => hazard !== hit);
-    if (hit.kind === 'page') this.muteSomeone();
-    else this.hitStage();
+    if (this.stage.safeSeconds > 0) return;
+    for (const hazard of this.hazards) {
+      if (hazard.kind === 'hollowStar') continue;
+      const member = this.touchedMember(hazard);
+      // The deck is a shield, but a star is too big to stop.
+      if (!member && (hazard.kind === 'star' || !touchesDeck(hazard, this.stage))) continue;
+      this.hazards = this.hazards.filter((other) => other !== hazard);
+      if (!member) {
+        this.emit({ type: 'blocked', x: hazard.x, y: hazard.y });
+        continue;
+      }
+      if (hazard.kind === 'page') this.mute(member);
+      else this.hitMember(member);
+      return;
+    }
   }
 
-  private muteSomeone(): void {
-    const loud = this.band.members.filter((member) => !this.band.muted[member]);
-    if (loud.length === 0) return;
-    const member = loud[Math.floor(this.random() * loud.length)];
+  /** Who something touches: the closest one if there are several. */
+  private touchedMember(thing: Thing): Member | null {
+    const touched = this.band.members.filter((member) => touchesBody(thing, bodyOf(this.stage, member, this.tuning.stage.hitSize)));
+    return touched.sort((a, b) => Math.abs(SEATS[a] + this.stage.x - thing.x) - Math.abs(SEATS[b] + this.stage.x - thing.x))[0] ?? null;
+  }
+
+  private mute(member: Member): void {
     this.band.muted[member] = this.tuning.band.muteSeconds;
     this.emit({ type: 'muted', member });
   }
 
-  /** The last to join falls off. If only the drummer is left, it costs an encore. */
-  private hitStage(): void {
+  /**
+   * Whoever was hit falls off. The drummer is held by his drums, so if he is hit, the last to join falls instead.
+   * If he is alone, it costs an encore.
+   */
+  private hitMember(target: Member): void {
     if (this.stage.safeSeconds > 0 || this.phase !== 'playing') return;
     this.stage.safeSeconds = this.tuning.stage.safeSeconds;
-    const member = this.band.loseLast();
+    this.emit({ type: 'hit', x: this.stage.x + SEATS[target], y: this.stage.y - 10 });
+    const member = this.band.lose(target);
     if (member) {
       this.pickups.throwOff(this, member);
       this.emit({ type: 'fellOff', member });

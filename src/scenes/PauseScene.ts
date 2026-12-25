@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { FIELD } from '../tuning';
 import { addLine, onContinue, THEME } from './theme';
+import { SCREEN } from './view/screen';
 
 export class PauseScene extends Phaser.Scene {
   constructor() {
@@ -8,9 +8,10 @@ export class PauseScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.add.rectangle(FIELD.width / 2, FIELD.height / 2, FIELD.width, FIELD.height, THEME.background, 0.8);
-    addLine(this, 240, 'SOUNDCHECK', 48);
-    addLine(this, 310, 'Click, or press Space or P to go on', 20, { plain: true });
+    const { width, height } = SCREEN;
+    this.add.rectangle(width / 2, height / 2, width, height, THEME.background, 0.75);
+    addLine(this, 118, 'Soundcheck', { title: true, scale: 2 });
+    addLine(this, 152, 'Click, or press Space or P to go on');
     const resume = () => {
       this.scene.resume('Game');
       this.scene.stop();

@@ -10,8 +10,8 @@ export function playBass(world: World, step: number): void {
   const seconds = FUSE_STEPS * stepSeconds(world.tuning.music.beatsPerMinute);
   world.shoot({
     kind: 'grenade',
-    x: world.stage.x + 30,
-    y: world.stage.y - 10,
+    x: world.stage.x - 50,
+    y: world.stage.y - 30,
     vx: speed,
     vy: (-GRAVITY * seconds) / 2, // Comes back to the height it was thrown from.
     radius: 9,

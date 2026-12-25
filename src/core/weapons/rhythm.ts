@@ -11,7 +11,7 @@ export function playRhythm(world: World, step: number): void {
   for (const side of [-1, 1]) {
     world.shoot({
       kind: 'chop',
-      x: world.stage.x + 40,
+      x: world.stage.x + 80,
       y: world.stage.y + side * 6,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed * side,

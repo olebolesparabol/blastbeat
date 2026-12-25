@@ -12,9 +12,10 @@ Epic, fast, deadpan. Metal is the hero *and* the butt of the joke.
 
 ## How it plays
 - You move and hold to play. Everyone's shots land on the beat by themselves. You never have to hit a rhythm.
-- A hit throws the last member who joined off the stage, towards the enemies. Their part drops out of the song, and you have
+- **What you see is what gets hit.** Whoever a shot hits is thrown off the stage, towards the enemies, and the storm swirls them around. Their part drops out of the song, and you have
   a few seconds to go and catch them. Is it worth it?
-- The drummer never falls off. A hit with only the drummer left costs an encore.
+- The deck stops shots, so it can be used as a shield.
+- The drummer never falls off. If he is hit, the last to join falls instead. If he is alone, it costs an encore.
 - The score is fans. A bigger band wins more fans per hit.
 
 | Member | Weapon | Job |
@@ -51,6 +52,6 @@ A cowbell.
 | Step | Question it answers | Status |
 |---|---|---|
 | 1. One page | Do we agree on the idea? | Done |
-| 2. Grey boxes | Is it fun? | **Morten plays and decides** |
-| 3. One finished stage | Does it have the vibe? | |
+| 2. Grey boxes | Is it fun? | Done, after two rounds of notes |
+| 3. One finished stage | Does it have the vibe? | **Pixel art is in. Morten plays and decides** |
 | 4. Publish | Do others like it? | |

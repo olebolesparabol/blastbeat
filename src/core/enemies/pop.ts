@@ -6,6 +6,8 @@ import type { World } from '../World';
 import { FIELD } from '../../tuning';
 
 const SPACING = 44;
+/** Their arms are in the air, so they need more room upwards. */
+const ROW = 58;
 
 /** Four moves, over and over, like the four chords in every pop song. */
 const DANCE = [
@@ -18,9 +20,9 @@ const DANCE = [
 /** Where each fan stands in the group. Negative y is up. */
 function formation({ shape, count }: Wave): { x: number; y: number }[] {
   return Array.from({ length: count }, (_, i) => {
-    if (shape === 'block') return { x: (i % Math.ceil(count / 3)) * SPACING, y: (Math.floor(i / Math.ceil(count / 3)) - 1) * SPACING };
+    if (shape === 'block') return { x: (i % Math.ceil(count / 3)) * SPACING, y: (Math.floor(i / Math.ceil(count / 3)) - 1) * ROW };
     const fromMiddle = i - (count - 1) / 2;
-    return { x: shape === 'arrow' ? Math.abs(fromMiddle) * SPACING * 0.8 : 0, y: fromMiddle * SPACING };
+    return { x: shape === 'arrow' ? Math.abs(fromMiddle) * SPACING * 0.8 : (i % 2) * SPACING, y: fromMiddle * SPACING };
   });
 }
 
@@ -33,7 +35,7 @@ export function addPopWave(world: World, wave: Wave): void {
       kind: 'pop',
       x: FIELD.width + 30 + x,
       y: middle + y,
-      radius: 15,
+      radius: 17,
       health: world.tuning.pop.health,
       calm: wave.calm ?? false,
       shotStep: null,
@@ -68,7 +70,7 @@ export function onPopStep(world: World, fan: PopFan, step: number): void {
     fan.shotStep = shoots ? 4 + 4 * Math.floor(world.random() * 3) : null; // Never on the one: that beat is the warning.
   }
   // From too close, there would be no time to react.
-  const canShoot = fan.shotStep !== null && fan.x < FIELD.width && fan.x > world.stage.x + 180;
+  const canShoot = fan.shotStep !== null && fan.x < FIELD.width && fan.x > world.stage.x + 260;
   fan.aiming = canShoot && now < fan.shotStep! && fan.shotStep! - now <= WARNING;
   if (canShoot && now === fan.shotStep) {
     world.addHazard({ kind: 'plink', x: fan.x - 15, y: fan.y, vx: -bulletSpeed, vy: 0, radius: 7 });

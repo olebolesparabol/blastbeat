@@ -56,7 +56,7 @@ test('a hit throws a member off, and the player can catch them', async ({ page }
   await jumpTo(page, 8, ['drums', 'bass', 'lead']);
   await inGame(page, (scene) => {
     const { world } = scene;
-    world.addHazard({ kind: 'plink', x: world.stage.x, y: world.stage.y, vx: 0, vy: 0, radius: 9 });
+    world.addHazard({ kind: 'plink', x: world.stage.x + 34, y: world.stage.y, vx: 0, vy: 0, radius: 9 });
   });
   await expect.poll(() => inGame(page, (scene) => scene.world.band.members.length)).toBe(2);
   await page.screenshot({ path: 'test-results/hit.png' });
@@ -72,6 +72,17 @@ test('a hit throws a member off, and the player can catch them', async ({ page }
       return inGame(page, (scene) => scene.world.band.members.join());
     }, { intervals: [30] })
     .toBe('drums,bass,lead');
+});
+
+test('a full band in the middle of a fight', async ({ page }) => {
+  await jumpTo(page, 48, FULL);
+  await page.mouse.move(260, 90);
+  await page.mouse.down();
+  await page.waitForTimeout(3000);
+  for (const shot of [1, 2, 3]) {
+    await page.screenshot({ path: `test-results/fight-${shot}.png` });
+    await page.waitForTimeout(500);
+  }
 });
 
 test('a right click screams', async ({ page }) => {
@@ -151,7 +162,7 @@ test('beating the reviewer, and losing the last encore, both lead to the end and
   await inGame(page, (scene) => {
     const { world } = scene;
     world.encores = 0;
-    world.addHazard({ kind: 'plink', x: world.stage.x, y: world.stage.y, vx: 0, vy: 0, radius: 9 });
+    world.addHazard({ kind: 'plink', x: world.stage.x + 34, y: world.stage.y, vx: 0, vy: 0, radius: 9 });
   });
   await sceneIsActive(page, 'End');
   await page.waitForTimeout(900);

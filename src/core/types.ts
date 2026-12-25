@@ -71,6 +71,9 @@ export type Enemy = PopFan | JazzPlayer | Reviewer;
 /** A band member to catch: either new, or one who just fell off the stage. */
 export interface Pickup extends Moving {
   member: Member;
+  /** Where it would be without the storm. It swirls around this point. */
+  middleX: number;
+  middleY: number;
   fallen: boolean;
   secondsLeft: number;
 }
@@ -92,6 +95,10 @@ export type GameEvent =
   | { type: 'joined'; member: Member }
   | { type: 'fellOff'; member: Member }
   | { type: 'leftBand'; member: Member }
+  /** Someone on the stage was hit, right here. */
+  | { type: 'hit'; x: number; y: number }
+  /** The deck stopped a shot. */
+  | { type: 'blocked'; x: number; y: number }
   | { type: 'muted'; member: Member }
   | { type: 'encore' }
   | { type: 'boom'; x: number; y: number }

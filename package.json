@@ -17,6 +17,8 @@
     "phaser": "4.3.0"
   },
   "devDependencies": {
+    "@fontsource/jacquard-12": "^6.0.0",
+    "@fontsource/jersey-10": "^6.0.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^22.0.0",
     "typescript": "~5.9.0",

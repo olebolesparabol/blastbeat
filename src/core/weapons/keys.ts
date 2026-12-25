@@ -7,7 +7,7 @@ export function playKeys(world: World, step: number): void {
   const up = step % 4 === 0 ? -1 : 1;
   world.shoot({
     kind: 'homing',
-    x: world.stage.x - 30,
+    x: world.stage.x - 102,
     y: world.stage.y + up * 20,
     vx: speed * 0.5,
     vy: up * speed * 0.85,

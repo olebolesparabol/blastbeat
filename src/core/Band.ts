@@ -4,7 +4,7 @@ export const FULL_BAND: readonly Member[] = ['drums', 'rhythm', 'bass', 'lead', 
 
 /** Who is on the stage. This is the health bar, the arsenal and the mix, all in one. */
 export class Band {
-  /** In the order they joined. The last one in is the first to fall off, so the drummer goes last. */
+  /** In the order they joined. The drummer is always first, and never falls off. */
   readonly members: Member[];
   /** Seconds left for members that a bad review has silenced. */
   readonly muted: Partial<Record<Member, number>> = {};
@@ -31,9 +31,10 @@ export class Band {
   }
 
   /** Returns who fell off, or null if only the drummer is left. */
-  loseLast(): Member | null {
+  lose(target: Member): Member | null {
     if (this.members.length === 1) return null;
-    const member = this.members.pop()!;
+    const member = target === 'drums' ? this.members.at(-1)! : target;
+    this.members.splice(this.members.indexOf(member), 1);
     delete this.muted[member];
     return member;
   }

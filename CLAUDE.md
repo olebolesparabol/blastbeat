@@ -21,7 +21,9 @@ When a note is dealt with, set its `status` to `done` and add a short `answer`.
 - `src/core/`: the rules, in plain TypeScript. **Never import Phaser here.** One file per weapon and per enemy.
 - `src/song/`: the song as data. `structure.ts` is also the level.
 - `src/audio/`: turns the song into sound. It follows the clock in `core/Beat.ts`.
-- `src/scenes/`: reads input, steps the core, draws the result. No rules here.
+- `src/scenes/`: reads input, steps the core, draws the result. No rules here. The game is drawn at 480 × 270 real pixels and blown up.
+- `tools/art/`: Python that draws every picture into `public/assets`. Change the code and run `build.py`. Never edit the PNGs.
+- `src/core/stageShape.ts`: where everyone stands. The rules and the pictures share it, so what you see is what gets hit.
 - `src/dev/` and `tools/`: the note key and the sliders. Never part of the published game.
 - Chance and tuning are passed in to `World`, so any game can be replayed from its seed.
 

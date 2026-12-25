@@ -2,21 +2,33 @@ import Phaser from 'phaser';
 import { audioOf } from '../audio/GameAudio';
 import { newGame } from './GameScene';
 import { addLine, onContinue, THEME } from './theme';
+import { SCREEN } from './view/screen';
+import { Storm } from './view/Storm';
 
 export class MenuScene extends Phaser.Scene {
+  private storm!: Storm;
+  private start!: Phaser.GameObjects.Text;
+
   constructor() {
     super('Menu');
   }
 
   create(): void {
-    addLine(this, 130, 'BLASTBEAT', 84);
-    addLine(this, 205, 'The band is your ship, your weapons, your health and your soundtrack', 18, { plain: true });
-    addLine(this, 290, 'Move with the mouse or the arrow keys', 20, { plain: true });
-    addLine(this, 322, 'Hold the left button or Space to play. Playing is shooting', 20, { plain: true });
-    addLine(this, 354, 'Only the white dot can be hit. Every hit costs you one band member, so catch them', 20, { plain: true });
-    addLine(this, 440, 'Click or press Space to start', 24);
-    addLine(this, 500, `P pause   M mute${import.meta.env.DEV ? '   F leave a note   T tuning sliders' : ''}`, 14, { plain: true, color: THEME.muted });
+    this.storm = new Storm(this);
+    this.add.image(SCREEN.width / 2, 66, 'art', 'logo');
+    // The logo is as unreadable as it should be, so here is what it says.
+    addLine(this, 124, 'Blastbeat', { title: true });
+    addLine(this, 147, 'Move with the mouse or the arrow keys');
+    addLine(this, 162, 'Hold the left button or Space to play and shoot');
+    addLine(this, 177, 'Whoever is hit falls off. Fly over and catch them');
+    this.start = addLine(this, 208, 'Click or press Space to start', { title: true });
+    addLine(this, 256, `P pause   M mute${import.meta.env.DEV ? '   F note   T sliders' : ''}`, { color: THEME.muted });
     audioOf(this); // Builds the instruments now, so the first beat isn't late.
     onContinue(this, () => this.scene.start('Game', newGame()));
+  }
+
+  update(time: number, delta: number): void {
+    this.storm.draw(delta / 1000, 0.6);
+    this.start.setAlpha(time % 1200 < 800 ? 1 : 0.4);
   }
 }

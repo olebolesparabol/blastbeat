@@ -15,5 +15,8 @@
 | The tasks left as coding exercises were never wanted | Morten directs, and Claude writes the code |
 | The repository's format and a zip file cost time | Standard SHA-1, and commits go straight into the local folder |
 
+**What Morten taught us that no test could:** only a small dot on the stage could be hit, as in many arcade shooters. To someone who sees a whole
+band, that made no sense. Now the picture *is* the hit area.
+
 **What the first robot run taught us here:** players won while taking more than 20 hits, because catching a fallen member was almost free.
 Now they are thrown far ahead, towards the enemies.

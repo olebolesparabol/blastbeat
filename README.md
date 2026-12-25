@@ -1,7 +1,7 @@
 # Blastbeat
 
 A side-scrolling shooter where a metal band is your ship, your weapons, your health bar and your soundtrack.
-Made with Phaser 4, TypeScript and Vite. Early days: everything is still grey boxes.
+Made with Phaser 4, TypeScript and Vite.
 
 [The design](docs/DESIGN.md) · [What we learned from the last game](docs/LESSONS.md)
 
@@ -21,6 +21,17 @@ npm run dev
 | Scream | Right button | Shift |
 | Pause, mute | | P, M |
 | Leave a note, tuning sliders | | F, T |
+
+## Change the art
+
+Every picture is drawn by code in `tools/art`. After a change, run this (it needs Python):
+
+```bash
+pip install pillow
+python tools/art/build.py
+```
+
+The fonts are [Jacquard 12](https://fonts.google.com/specimen/Jacquard+12) and [Jersey 10](https://fonts.google.com/specimen/Jersey+10), both under the SIL Open Font License.
 
 ## Test
 

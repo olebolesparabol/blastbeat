@@ -7,14 +7,15 @@ type Range = readonly [from: number, to: number, step: number, label: string];
 export const RANGES: { [Group in keyof Tuning]: { [Key in keyof Tuning[Group]]: Range } } = {
   stage: {
     speed: [200, 800, 10, 'Top speed'],
-    hitRadius: [4, 30, 1, 'Size of the spot that can be hit'],
-    catchRadius: [20, 120, 5, 'How close to catch someone'],
+    hitSize: [0.2, 1.5, 0.05, 'Hit area, compared to the picture'],
+    catchRadius: [0, 120, 5, 'How close to the stage to catch someone'],
     safeSeconds: [0, 5, 0.1, 'Safe seconds after a hit'],
   },
   band: {
     encores: [0, 9, 1, 'Encores (next game)'],
     catchSeconds: [0.5, 10, 0.1, 'Seconds to catch someone'],
     throwDistance: [50, 700, 10, 'How far they are thrown'],
+    swirlSize: [0, 150, 5, 'How wildly the storm swirls them'],
     muteSeconds: [1, 20, 0.5, 'Seconds silenced by a review'],
     barsBetweenOffers: [1, 16, 1, 'Bars between new chances'],
   },

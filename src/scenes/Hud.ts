@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
+import { starsFor } from '../core/enemies/reviewer';
 import type { GameEvent, Member } from '../core/types';
 import type { World } from '../core/World';
-import { FIELD } from '../tuning';
-import { addLine, addText, MEMBER_LOOKS, THEME } from './theme';
+import { addLine, addText, MEMBER_NAMES, THEME } from './theme';
+import { SCREEN } from './view/screen';
 
 const LINE_UP: readonly Member[] = ['drums', 'rhythm', 'bass', 'lead', 'vocals', 'keys'];
 
 /** What slips out when he gives up a star, by how many he is at. */
-const SWAYED: Record<number, string> = { 2: 'WERE THOSE HORNS?', 3: 'DID HE JUST SMILE?', 4: 'HE IS HEADBANGING' };
+const SWAYED: Record<number, string> = { 2: 'Were those horns?', 3: 'Did he just smile?', 4: 'He is headbanging!' };
 
 /** The score, the band as a health bar, the charges, and the big messages. */
 export class Hud {
@@ -18,70 +19,87 @@ export class Hud {
   private readonly scream: Phaser.GameObjects.Text;
   private readonly message: Phaser.GameObjects.Text;
   private readonly detail: Phaser.GameObjects.Text;
-  private readonly slots: Phaser.GameObjects.Text[];
+  private readonly faces: Phaser.GameObjects.Image[];
+  private readonly stars: Phaser.GameObjects.Image[];
   private messageSeconds = 0;
-  /** Who was just lost, so their slot can blink. */
+  /** Who was just lost, so their face can blink. */
   private lost: { member: Member; seconds: number } | null = null;
 
   constructor(
     scene: Phaser.Scene,
     private readonly world: World,
   ) {
+    const middle = SCREEN.width / 2;
     this.pen = scene.add.graphics();
-    this.fans = addText(scene, 24, 28, '', 20).setOrigin(0, 0.5);
-    this.encores = addText(scene, FIELD.width - 24, 28, '', 16).setOrigin(1, 0.5);
-    this.solo = addText(scene, 24, FIELD.height - 34, 'SOLO', 12).setOrigin(0, 0.5);
-    this.scream = addText(scene, 204, FIELD.height - 34, 'SCREAM', 12).setOrigin(0, 0.5);
-    this.slots = LINE_UP.map((member, i) => addText(scene, FIELD.width / 2 + (i - 2.5) * 30, 26, MEMBER_LOOKS[member].letter, 14));
-    this.message = addLine(scene, FIELD.height * 0.72, '', 34);
-    this.detail = addLine(scene, FIELD.height * 0.72 + 34, '', 18, { plain: true });
+    this.fans = addText(scene, 8, 11, '').setOrigin(0, 0.5);
+    this.encores = addText(scene, SCREEN.width - 8, 11, '').setOrigin(1, 0.5);
+    this.solo = addText(scene, 8, SCREEN.height - 20, 'Solo').setOrigin(0, 0.5);
+    this.scream = addText(scene, 82, SCREEN.height - 20, 'Scream').setOrigin(0, 0.5);
+    this.faces = LINE_UP.map((_, i) => scene.add.image(middle + (i - 2.5) * 21, 12, 'art', 'drums-face'));
+    this.stars = [0, 1, 2, 3, 4].map((i) => scene.add.image(middle + (i - 2) * 17, 41, 'art', 'star-small'));
+    this.message = addLine(scene, 186, '', { title: true });
+    this.detail = addLine(scene, 204, '');
   }
 
   handle(event: GameEvent): void {
-    const name = 'member' in event ? MEMBER_LOOKS[event.member].name : '';
-    if (event.type === 'section') this.say(event.name.toUpperCase(), '', 1.6);
-    if (event.type === 'joined') this.say(name, MEMBER_LOOKS[event.member].does, 2.6);
+    const name = 'member' in event ? MEMBER_NAMES[event.member].name : '';
+    if (event.type === 'section') this.say(event.name, '', 1.6);
+    if (event.type === 'joined') this.say(name, MEMBER_NAMES[event.member].does, 2.6);
     if (event.type === 'fellOff') {
       this.lost = { member: event.member, seconds: 1.2 };
-      this.say(`HIT! CATCH ${name}!`, 'Every hit costs you one band member', 1.8);
+      this.say(`${name} was hit!`, 'Fly over and catch them', 1.8);
     }
-    if (event.type === 'leftBand') this.say(`${name} LEFT THE BAND`, 'Creative differences', 1.8);
-    if (event.type === 'muted') this.say(`${name} CAN'T PLAY`, 'That review hurt', 1.8);
-    if (event.type === 'encore') this.say('ENCORE!', 'That hit cost you an encore', 2.2);
-    if (event.type === 'swayed') this.say(SWAYED[event.stars] ?? '', '', 1.6);
-    if (event.type === 'rating') this.say(event.quote, `${event.stars}/5`, 2.2);
+    if (event.type === 'leftBand') this.say(`${name} left the band`, 'Creative differences', 1.8);
+    if (event.type === 'muted') this.say(`${name} won't play`, 'That review hurt', 1.8);
+    if (event.type === 'encore') this.say('Encore!', 'The drummer was hit, and that cost you an encore', 2.2);
+    if (event.type === 'swayed') this.say(SWAYED[event.stars] ?? '', '', 1.8);
+    if (event.type === 'rating') this.say(event.quote, '', 2.2);
   }
 
   draw(seconds: number): void {
     const { world, pen } = this;
     this.messageSeconds -= seconds;
     if (this.messageSeconds <= 0) this.say('', '', 0);
-    this.fans.setText(`${world.fans} FANS  ×${world.band.members.length}`);
-    this.encores.setText(`ENCORES ${world.encores}`);
+    this.fans.setText(`${world.fans} fans ×${world.band.members.length}`);
+    this.encores.setText(`Encores ${world.encores}`);
     pen.clear();
     if (this.lost && (this.lost.seconds -= seconds) <= 0) this.lost = null;
-    LINE_UP.forEach((member, i) => this.slot(member, this.slots[i]));
-    this.bar(this.solo, world.band.has('lead'), world.lead.charge);
-    this.bar(this.scream, world.band.has('vocals'), world.vocals.charge);
+    LINE_UP.forEach((member, i) => this.drawFace(member, this.faces[i]));
+    this.bar(this.solo, world.band.has('lead'), world.lead.charge, THEME.laser);
+    this.bar(this.scream, world.band.has('vocals'), world.vocals.charge, THEME.white);
+    this.drawBoss();
   }
 
-  /** Filled if they are on the stage, and an empty frame if not. The keyboard player is a surprise until they join. */
-  private slot(member: Member, letter: Phaser.GameObjects.Text): void {
+  /** The keyboard player is a surprise until they join. */
+  private drawFace(member: Member, face: Phaser.GameObjects.Image): void {
     const present = this.world.band.has(member);
     const blinking = this.lost?.member === member && Math.floor(this.lost.seconds * 10) % 2 === 0;
-    const visible = present || blinking || member !== 'keys';
-    letter.setVisible(visible).setColor(present || blinking ? THEME.ink : THEME.muted);
-    if (!visible) return;
-    if (present || blinking) this.pen.fillStyle(blinking ? THEME.laser : THEME.band).fillRect(letter.x - 12, letter.y - 13, 24, 26);
-    else this.pen.lineStyle(2, THEME.enemy, 0.6).strokeRect(letter.x - 11, letter.y - 12, 22, 24);
+    face.setVisible(present || blinking || member !== 'keys').setFrame(`${member}-${present || blinking ? 'face' : 'gone'}`);
+    if (blinking) face.setTint(THEME.laser);
+    else face.clearTint();
   }
 
-  private bar(label: Phaser.GameObjects.Text, visible: boolean, charge: number): void {
+  private drawBoss(): void {
+    const boss = this.world.enemies.find((enemy) => enemy.kind === 'reviewer');
+    this.stars.forEach((star, i) => {
+      star.setVisible(boss !== undefined);
+      if (boss) star.setFrame(i < starsFor(boss) ? 'star-small' : 'star-small-empty');
+    });
+    if (!boss) return;
+    const left = SCREEN.width / 2 - 90;
+    this.pen.fillStyle(THEME.background).fillRect(left - 2, 25, 184, 7);
+    this.pen.fillStyle(THEME.dark).fillRect(left, 27, 180, 3);
+    this.pen.fillStyle(THEME.light).fillRect(left, 27, Math.ceil((180 * boss.health) / boss.maxHealth), 3);
+  }
+
+  private bar(label: Phaser.GameObjects.Text, visible: boolean, charge: number, color: number): void {
     label.setVisible(visible);
     if (!visible) return;
-    label.setAlpha(charge === 1 ? 1 : 0.55);
-    this.pen.lineStyle(2, THEME.enemy).strokeRect(label.x, label.y + 11, 150, 8);
-    this.pen.fillStyle(charge === 1 ? THEME.band : THEME.enemy).fillRect(label.x, label.y + 11, 150 * charge, 8);
+    const full = charge === 1;
+    label.setAlpha(full ? 1 : 0.6);
+    this.pen.fillStyle(THEME.background).fillRect(label.x - 1, SCREEN.height - 12, 66, 6);
+    this.pen.fillStyle(THEME.dark).fillRect(label.x, SCREEN.height - 11, 64, 4);
+    this.pen.fillStyle(full ? color : THEME.grey).fillRect(label.x, SCREEN.height - 11, Math.round(64 * charge), 4);
   }
 
   private say(message: string, detail: string, seconds: number): void {

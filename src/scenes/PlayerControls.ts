@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { PlayerInput } from '../core/types';
+import { PIXEL } from './view/screen';
 
 /** Turns mouse, touch and keyboard into one PlayerInput. For moving, the device used last wins. */
 export class PlayerControls {
@@ -20,7 +21,7 @@ export class PlayerControls {
       this.screamPressed = true;
     };
     const follow = (pointer: Phaser.Input.Pointer) => {
-      this.target = { x: pointer.x, y: pointer.y };
+      this.target = { x: pointer.x * PIXEL, y: pointer.y * PIXEL };
     };
     shift.on(Phaser.Input.Keyboard.Events.DOWN, scream);
     scene.input.mouse?.disableContextMenu();

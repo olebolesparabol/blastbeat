@@ -6,9 +6,9 @@ import type { GameEvent } from '../core/types';
 import { World, type Start } from '../core/World';
 import { loadTuning } from '../tuning';
 import type { EndData } from './EndScene';
-import { GreyBoxView } from './GreyBoxView';
 import { Hud } from './Hud';
 import { PlayerControls } from './PlayerControls';
+import { WorldView } from './view/WorldView';
 
 export interface GameData {
   /** The same seed gives the same game. */
@@ -29,7 +29,7 @@ export class GameScene extends Phaser.Scene {
   seed!: number;
   private clock!: FixedStep;
   private controls!: PlayerControls;
-  private view!: GreyBoxView;
+  private view!: WorldView;
   private hud!: Hud;
   private audio!: GameAudio;
 
@@ -43,7 +43,7 @@ export class GameScene extends Phaser.Scene {
     this.world = new World(TUNING, seededRandom(seed), start);
     this.clock = new FixedStep();
     this.controls = new PlayerControls(this);
-    this.view = new GreyBoxView(this, this.world);
+    this.view = new WorldView(this, this.world);
     this.hud = new Hud(this, this.world);
     this.audio = audioOf(this);
     this.audio.restart();
