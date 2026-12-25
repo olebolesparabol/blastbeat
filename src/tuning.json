@@ -7,14 +7,14 @@
   "lead": { "damage": 3, "chargeSeconds": 4, "beamSteps": 6, "beamHalfHeight": 10 },
   "vocals": { "damage": 6, "chargeSeconds": 12 },
   "keys": { "damage": 1.5, "speed": 430 },
-  "crowd": { "maxShots": 7 },
-  "pop": { "health": 5, "moveDistance": 56, "bulletSpeed": 215, "shotChance": 0.3, "fans": 1 },
-  "sub": { "health": 45, "waveSpeed": 230, "fans": 8 },
-  "hype": { "health": 12, "fans": 5 },
-  "dj": { "health": 800, "wallSpeed": 235, "gap": 215, "stickSpeed": 180, "fans": 100 },
+  "crowd": { "maxShots": 9 },
+  "pop": { "health": 8, "moveDistance": 56, "bulletSpeed": 215, "shotChance": 0.3, "fans": 1 },
+  "sub": { "health": 70, "waveSpeed": 250, "fans": 8 },
+  "hype": { "health": 35, "fans": 5 },
+  "dj": { "health": 700, "wallSpeed": 235, "gap": 215, "stickSpeed": 180, "fans": 100 },
   "jazz": { "health": 26, "bulletSpeed": 225, "shotsPerBar": 2, "staysBars": 8, "fans": 5 },
-  "reviewer": { "health": 750, "starSpeed": 310, "pageSpeed": 150, "pageHealth": 6, "spreadSpeed": 180, "fans": 100 },
-  "review": { "twoStars": 1200, "threeStars": 1700 },
+  "reviewer": { "health": 800, "starSpeed": 310, "pageSpeed": 150, "pageHealth": 6, "spreadSpeed": 180, "fans": 100 },
+  "review": { "twoStars": 1600, "threeStars": 1900 },
   "music": { "beatsPerMinute": 180, "volume": 0.7 },
-  "effects": { "shake": 1 }
+  "effects": { "shake": 1.2 }
 }
