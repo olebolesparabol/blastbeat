@@ -24,6 +24,7 @@ export class GreyBoxView {
   private converts: Convert[] = [];
   private booms: { x: number; y: number; age: number }[] = [];
   private screamAge = Infinity;
+  private hitAge = Infinity;
   private scroll = 0;
 
   constructor(
@@ -36,6 +37,7 @@ export class GreyBoxView {
   handle(event: GameEvent): void {
     if (event.type === 'boom') this.booms.push({ x: event.x, y: event.y, age: 0 });
     if (event.type === 'scream') this.screamAge = 0;
+    if (event.type === 'fellOff' || event.type === 'encore' || event.type === 'muted') this.hitAge = 0;
     if (event.type === 'converted') {
       const { x, y, radius } = event.enemy;
       this.converts.push({ x, y, size: radius, age: 0 });
@@ -100,9 +102,10 @@ export class GreyBoxView {
       const silent = world.band.muted[member] !== undefined;
       this.drawMember(member, seatX, y - (world.playing && !silent ? nod * 5 : 0), alpha, silent);
     }
-    // The only spot that can be hit.
-    pen.fillStyle(0xffffff, alpha).fillCircle(x, y, 5);
-    pen.lineStyle(2, 0x000000, alpha).strokeCircle(x, y, world.stage.radius);
+    // The only spot that can be hit, on top of everything and glowing with the beat.
+    pen.fillStyle(0xffffff, 0.12 + nod * 0.2).fillCircle(x, y, world.stage.radius + 9);
+    pen.fillStyle(0x000000).fillCircle(x, y, world.stage.radius + 2);
+    pen.fillStyle(0xffffff).fillCircle(x, y, world.stage.radius - 1);
   }
 
   private drawMember(member: Member, x: number, y: number, alpha: number, silent = false): void {
@@ -210,6 +213,15 @@ export class GreyBoxView {
       pen.lineStyle(6 * (1 - share) + 1, THEME.spark, Math.max(0, 1 - share)).strokeCircle(boom.x, boom.y, reach);
     }
     this.booms = this.booms.filter(({ age }) => age < 0.3);
+    this.hitAge += seconds;
+    if (this.hitAge < 0.45) {
+      // You have to feel this one: the edges flash, and a ring bursts from the stage.
+      const share = this.hitAge / 0.45;
+      const { x, y } = world.stage;
+      pen.lineStyle(28 * (1 - share), 0xffffff, 0.9 * (1 - share)).strokeRect(0, 0, FIELD.width, FIELD.height);
+      pen.lineStyle(10 * (1 - share) + 1, 0xffffff, 1 - share).strokeCircle(x, y, 20 + share * 150);
+      if (this.hitAge < 0.07) pen.fillStyle(0xffffff, 0.35).fillRect(0, 0, FIELD.width, FIELD.height);
+    }
     this.screamAge += seconds;
     if (this.screamAge > 0.7) return;
     for (const delay of [0, 0.1, 0.2]) {

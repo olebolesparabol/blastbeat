@@ -28,6 +28,7 @@ export const RANGES: { [Group in keyof Tuning]: { [Key in keyof Tuning[Group]]: 
   },
   vocals: { damage: [0, 40, 1, 'Damage'], chargeSeconds: [1, 40, 1, 'Seconds to charge'] },
   keys: { damage: [0, 10, 0.25, 'Damage'], speed: [150, 900, 10, 'Speed'] },
+  crowd: { maxShots: [1, 40, 1, 'Most pop and jazz shots at once'] },
   pop: {
     health: [1, 30, 1, 'Health'],
     moveDistance: [10, 120, 2, 'Size of a dance step'],

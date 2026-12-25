@@ -6,6 +6,7 @@
   "lead": { "damage": 3, "chargeSeconds": 4, "beamSteps": 6, "beamHalfHeight": 10 },
   "vocals": { "damage": 6, "chargeSeconds": 12 },
   "keys": { "damage": 1.5, "speed": 430 },
+  "crowd": { "maxShots": 9 },
   "pop": { "health": 5, "moveDistance": 56, "bulletSpeed": 230, "shotChance": 0.35, "fans": 1 },
   "jazz": { "health": 26, "bulletSpeed": 250, "shotsPerBar": 2, "staysBars": 8, "fans": 5 },
   "reviewer": { "health": 600, "starSpeed": 310, "pageSpeed": 150, "pageHealth": 6, "spreadSpeed": 210, "fans": 100 },

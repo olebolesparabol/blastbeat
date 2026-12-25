@@ -248,6 +248,9 @@ export class World {
   }
 
   addHazard(hazard: WithoutId<Hazard>): void {
+    const isCrowd = ({ kind }: { kind: Hazard['kind'] }) => kind === 'plink' || kind === 'blueNote';
+    // However many enemies there are, the screen never fills up with more than the eye can follow.
+    if (isCrowd(hazard) && this.hazards.filter(isCrowd).length >= this.tuning.crowd.maxShots) return;
     this.hazards.push({ ...hazard, id: this.nextId() } as Hazard);
     this.emit({ type: 'enemyShot', kind: hazard.kind });
   }

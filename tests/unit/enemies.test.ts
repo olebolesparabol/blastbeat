@@ -45,6 +45,20 @@ describe('pop fans', () => {
   });
 });
 
+describe('the crowd', () => {
+  it('never has more shots in the air than the limit', () => {
+    const world = newWorld(['drums'], seededRandom(3));
+    addJazz(world, 9);
+    let most = 0;
+    for (let i = 0; i < 10 / STEP; i++) {
+      world.stage.safeSeconds = 9;
+      world.step(STEP, input());
+      most = Math.max(most, world.hazards.length);
+    }
+    expect(most).toBe(world.tuning.crowd.maxShots);
+  });
+});
+
 describe('jazz players', () => {
   it('never shoot on the beat', () => {
     const world = newWorld(['drums'], seededRandom(3));

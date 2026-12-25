@@ -59,6 +59,7 @@ test('a hit throws a member off, and the player can catch them', async ({ page }
     world.addHazard({ kind: 'plink', x: world.stage.x, y: world.stage.y, vx: 0, vy: 0, radius: 9 });
   });
   await expect.poll(() => inGame(page, (scene) => scene.world.band.members.length)).toBe(2);
+  await page.screenshot({ path: 'test-results/hit.png' });
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'test-results/fell-off.png' });
   await expect
